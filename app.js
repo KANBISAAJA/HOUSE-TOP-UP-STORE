@@ -521,13 +521,13 @@ function showPage(page) {
         <div class="akun-menu-item logout" id="btn-logout"><i class="fas fa-sign-out-alt"></i> Keluar</div>
       </div>
     `;
+    document.querySelector('.header').after(container);
     const nama = user.nama ? String(user.nama) : '';
     document.getElementById('akun-avatar').textContent = nama ? nama.charAt(0).toUpperCase() : '?';
     document.getElementById('akun-nama').textContent = nama;
     document.getElementById('akun-wa').textContent = user.wa ? String(user.wa) : '';
     document.querySelector('#akun-cashback span').textContent = 'Saldo Cashback: ' + formatRupiah(user.cashback || 0);
     document.querySelector('#akun-reseller span').textContent = 'Saldo Reseller: ' + formatRupiah(user.reseller || 0);
-    document.querySelector('.header').after(container);
     document.getElementById('btn-logout').addEventListener('click', () => {
       user = null;
       localStorage.removeItem('rumah_topup_user');
