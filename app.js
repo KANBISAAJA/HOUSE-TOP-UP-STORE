@@ -1,5 +1,5 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
-const WHATSAPP_NUMBER = '6281234567890'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6281234567890)
+const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
 const QRIS_IMAGE = 'qris.jpg';           // Nama file QRIS
 
 // ===== Data =====
@@ -542,7 +542,7 @@ function openProduct(product, type) {
         Transfer sesuai nominal di atas, lalu klik tombol di bawah.
       </p>
       <button class="btn-primary" id="btn-sudah-bayar" style="margin-top:12px; background:#16a34a;">
-        Saya Sudah Bayar
+        Konfirmasi
       </button>
     </div>
 
@@ -721,7 +721,7 @@ function openOrderPayment(order) {
   hint.style.color = '#64748b';
   hint.style.marginTop = '8px';
   qris.appendChild(hint);
-  const paidBtn = el('button', 'btn-primary', 'Saya Sudah Bayar');
+  const paidBtn = el('button', 'btn-primary', 'Konfirmasi');
   paidBtn.id = 'btn-sudah-bayar';
   paidBtn.style.marginTop = '12px';
   paidBtn.style.background = '#16a34a';
