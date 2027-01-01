@@ -315,25 +315,149 @@ function markOrderCompleted(orderId) {
   return order;
 }
 
-// ===== Render Games =====
-function renderGames() {
-  const grid = document.getElementById('game-grid');
-  grid.innerHTML = GAMES.map(g => `
-    <div class="game-card" data-id="${g.id}">
-      <div class="game-img ${g.class}">${g.icon}</div>
-      <div class="game-info">
-        <h4>${g.short}</h4>
-        <p>${g.name}</p>
-      </div>
-    </div>
-  `).join('');
+// ===== Search catalog =====
+function getSearchCatalog() {
+  const items = GAMES.map(game => ({
+    id: game.id,
+    type: 'game',
+    product: game,
+    name: game.name,
+    short: game.short,
+    category: 'Game',
+    icon: game.icon || '🎮',
+    keywords: [game.name, game.short, game.id, 'game', 'top up'].concat(
+      (game.denoms || []).map(d => d.name)
+    ),
+  }));
 
-  grid.querySelectorAll('.game-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const game = GAMES.find(g => g.id === card.dataset.id);
-      openProduct(game, 'game');
-    });
+  items.push({
+    id: EWALLET.id,
+    type: 'ewallet',
+    product: EWALLET,
+    name: EWALLET.name,
+    short: 'E-Wallet',
+    category: 'E-Wallet',
+    icon: EWALLET.icon || '💳',
+    keywords: ['e-wallet', 'ewallet', 'dompet digital', EWALLET.name].concat(EWALLET.providers || []).concat(
+      (EWALLET.denoms || []).map(d => d.name)
+    ),
   });
+
+  items.push({
+    id: PULSA.id,
+    type: 'pulsa',
+    product: PULSA,
+    name: PULSA.name,
+    short: 'Pulsa',
+    category: 'Pulsa',
+    icon: PULSA.icon || '📱',
+    keywords: ['pulsa', 'isi pulsa', PULSA.name].concat(PULSA.providers || []).concat(
+      (PULSA.denoms || []).map(d => d.name)
+    ),
+  });
+
+  items.push({
+    id: TOKEN.id,
+    type: 'token',
+    product: TOKEN,
+    name: TOKEN.name,
+    short: 'Token PLN',
+    category: 'Token PLN',
+    icon: TOKEN.icon || '⚡',
+    keywords: ['token', 'pln', 'listrik', 'token listrik', TOKEN.name].concat(
+      (TOKEN.denoms || []).map(d => d.name)
+    ),
+  });
+
+  return items;
+}
+
+function normalizeSearchQuery(value) {
+  return String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function catalogItemMatches(item, query) {
+  if (!query) return true;
+  const haystack = (item.keywords || [])
+    .concat([item.name, item.short, item.category, item.id])
+    .map(part => String(part || '').toLowerCase())
+    .join(' ');
+  return haystack.includes(query);
+}
+
+function renderSearchResults(resultsEl, query) {
+  resultsEl.replaceChildren();
+  const normalized = normalizeSearchQuery(query);
+  const matches = getSearchCatalog().filter(item => catalogItemMatches(item, normalized));
+
+  if (matches.length === 0) {
+    const empty = el('div', 'empty-state');
+    const emptyIcon = document.createElement('i');
+    emptyIcon.className = 'fas fa-search';
+    empty.appendChild(emptyIcon);
+    empty.appendChild(el('p', '', 'Produk tidak ditemukan'));
+    resultsEl.appendChild(empty);
+    return;
+  }
+
+  matches.forEach(item => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'search-result';
+    row.dataset.id = item.id;
+    row.dataset.type = item.type;
+
+    const icon = el('div', 'search-result-icon', item.icon);
+    const info = el('div', 'search-result-info');
+    info.appendChild(el('h4', '', item.name));
+    info.appendChild(el('p', '', item.category));
+    const arrow = document.createElement('i');
+    arrow.className = 'fas fa-chevron-right';
+
+    row.appendChild(icon);
+    row.appendChild(info);
+    row.appendChild(arrow);
+    row.addEventListener('click', () => openProduct(item.product, item.type));
+    resultsEl.appendChild(row);
+  });
+}
+
+function renderSearchPage(container) {
+  container.replaceChildren();
+
+  const title = el('h3', 'search-title');
+  const titleIcon = document.createElement('i');
+  titleIcon.className = 'fas fa-search';
+  title.appendChild(titleIcon);
+  title.appendChild(document.createTextNode(' Cari Produk'));
+  container.appendChild(title);
+
+  const field = el('div', 'search-field');
+  const fieldIcon = document.createElement('i');
+  fieldIcon.className = 'fas fa-search';
+  const input = document.createElement('input');
+  input.type = 'search';
+  input.id = 'search-input';
+  input.placeholder = 'Cari game, pulsa, e-wallet...';
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('enterkeyhint', 'search');
+  field.appendChild(fieldIcon);
+  field.appendChild(input);
+  container.appendChild(field);
+
+  const results = el('div', 'search-results');
+  results.id = 'search-results';
+  container.appendChild(results);
+
+  const applyQuery = () => {
+    const queryNode = document.getElementById('search-input');
+    const query = queryNode ? queryNode.value : '';
+    renderSearchResults(results, query);
+  };
+
+  input.addEventListener('input', applyQuery);
+  applyQuery();
+  setTimeout(() => input.focus(), 50);
 }
 
 // ===== Open Product Modal =====
@@ -643,20 +767,15 @@ function renderLoginButton() {
 
 function updateUserUI() {
   const cashbackEl = document.getElementById('saldo-cashback');
-  const resellerEl = document.getElementById('saldo-reseller');
   const cashbackCard = document.getElementById('card-cashback');
-  const resellerCard = document.getElementById('card-reseller');
   const headerSaldo = document.getElementById('saldo-header');
 
   if (isMember()) {
     const cashback = user.cashback || 0;
-    const reseller = user.reseller || 0;
     setOpenSaldo(cashbackEl, cashbackCard, cashback);
-    setOpenSaldo(resellerEl, resellerCard, reseller);
     if (headerSaldo) headerSaldo.textContent = formatRupiah(cashback);
   } else {
     setLockedSaldo(cashbackEl, cashbackCard, 'Login untuk dapat cashback');
-    setLockedSaldo(resellerEl, resellerCard, 'Login untuk lihat saldo');
     if (headerSaldo) {
       headerSaldo.replaceChildren();
       const lock = document.createElement('i');
@@ -877,27 +996,9 @@ function showPage(page) {
   container.id = 'dynamic-page';
   container.className = 'page-content active';
 
-  if (page === 'game') {
-    container.innerHTML = `
-      <h3 style="margin-bottom:16px"><i class="fas fa-gamepad"></i> Semua Game</h3>
-      <div class="game-grid" id="all-games"></div>
-    `;
+  if (page === 'cari') {
     document.querySelector('.header').after(container);
-    document.getElementById('all-games').innerHTML = GAMES.map(g => `
-      <div class="game-card" data-id="${g.id}">
-        <div class="game-img ${g.class}">${g.icon}</div>
-        <div class="game-info">
-          <h4>${g.short}</h4>
-          <p>${g.name}</p>
-        </div>
-      </div>
-    `).join('');
-    document.querySelectorAll('#all-games .game-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const game = GAMES.find(g => g.id === card.dataset.id);
-        openProduct(game, 'game');
-      });
-    });
+    renderSearchPage(container);
   } else if (page === 'riwayat') {
     document.querySelector('.header').after(container);
     renderRiwayatPage(container);
@@ -923,7 +1024,6 @@ function showPage(page) {
       </div>
       <div class="akun-menu">
         <div class="akun-menu-item" id="akun-cashback"><i class="fas fa-coins"></i> <span></span></div>
-        <div class="akun-menu-item" id="akun-reseller"><i class="fas fa-wallet"></i> <span></span></div>
         <div class="akun-menu-item" id="akun-riwayat"><i class="fas fa-history"></i> Riwayat Transaksi</div>
         <div class="akun-menu-item"><i class="fas fa-headset"></i> Bantuan & CS</div>
         <div class="akun-menu-item logout" id="btn-logout"><i class="fas fa-sign-out-alt"></i> Keluar</div>
@@ -935,7 +1035,6 @@ function showPage(page) {
     document.getElementById('akun-nama').textContent = nama;
     document.getElementById('akun-wa').textContent = user.wa ? String(user.wa) : '';
     document.querySelector('#akun-cashback span').textContent = 'Saldo Cashback: ' + formatRupiah(user.cashback || 0);
-    document.querySelector('#akun-reseller span').textContent = 'Saldo Reseller: ' + formatRupiah(user.reseller || 0);
     document.getElementById('akun-riwayat').addEventListener('click', () => {
       showPage('riwayat');
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -1014,7 +1113,6 @@ document.addEventListener('DOMContentLoaded', () => {
       nama: input.includes('@') ? input.split('@')[0] : 'Pengguna',
       wa: input,
       cashback: 0,
-      reseller: 0,
     };
     localStorage.setItem('rumah_topup_user', JSON.stringify(user));
     updateUserUI();
@@ -1035,7 +1133,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    user = { nama, wa, cashback: 0, reseller: 0 };
+    user = { nama, wa, cashback: 0 };
     localStorage.setItem('rumah_topup_user', JSON.stringify(user));
     updateUserUI();
     closeModal('modal-register');
@@ -1087,9 +1185,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (cat === 'ewallet') openProduct(EWALLET, 'ewallet');
       else if (cat === 'pulsa') openProduct(PULSA, 'pulsa');
       else if (cat === 'game') {
-        showPage('game');
+        showPage('beranda');
         document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-        document.querySelector('[data-page="game"]').classList.add('active');
+        document.querySelector('[data-page="beranda"]').classList.add('active');
+        const gameSection = document.querySelector('.game-section');
+        if (gameSection) gameSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else if (cat === 'aplikasi') {
         showToast('Fitur Aplikasi segera hadir!');
       }
