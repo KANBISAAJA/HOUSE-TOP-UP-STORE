@@ -1228,3 +1228,74 @@ body {
 
 /* Hide old banner */
 .banner { display: none; }
+
+/* Guest / member saldo */
+.saldo-card.locked {
+  opacity: 0.92;
+}
+
+.saldo-card.locked > i {
+  opacity: 0.45;
+}
+
+.saldo-amount.locked-text,
+.saldo-card.locked .saldo-amount {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-light);
+  line-height: 1.25;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.saldo-card .saldo-amount i.saldo-lock,
+.saldo-header i.fa-lock {
+  font-size: 11px;
+  color: inherit;
+}
+
+.saldo-header i.fa-lock {
+  font-size: 13px;
+}
+
+#modal-login,
+#modal-register {
+  z-index: 220;
+}
+
+.member-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.member-hint p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.btn-hint-login {
+  flex-shrink: 0;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.order-summary .row.cashback span:last-child {
+  color: var(--success);
+  font-weight: 600;
+}
