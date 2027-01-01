@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>HOUSE TOP UP STORE - Top Up Game, E-Wallet, Pulsa</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20270102b" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 </head>
 <body>
@@ -24,7 +24,7 @@
 
   <!-- Hero Banner -->
   <section class="hero-banner">
-    <img src="assets/hero.jpg" alt="Banner" class="hero-img" />
+    <img src="assets/hero.jpg?v=20270102b" alt="Banner" class="hero-img" />
     <div class="hero-overlay">
       <div class="hero-badge">TOP UP GAME • PULSA • E-WALLET</div>
       <h1 class="hero-title">HOUSE<br>TOP UP STORE</h1>
@@ -138,7 +138,7 @@
     </div>
     <div class="game-grid">
       <div class="game-card" data-id="mlbb">
-        <img src="assets/mlbb.jpg" alt="MLBB" />
+        <img src="assets/mlbb.jpg?v=20270102b" alt="MLBB" />
         <div class="game-info">
           <h4>MLBB</h4>
           <p>Mobile Legends</p>
@@ -146,7 +146,7 @@
         <i class="fas fa-chevron-right arrow"></i>
       </div>
       <div class="game-card" data-id="ff">
-        <img src="assets/ff.jpg" alt="Free Fire" />
+        <img src="assets/ff.jpg?v=20270102b" alt="Free Fire" />
         <div class="game-info">
           <h4>FF</h4>
           <p>Free Fire</p>
@@ -154,7 +154,7 @@
         <i class="fas fa-chevron-right arrow"></i>
       </div>
       <div class="game-card" data-id="pubg">
-        <img src="assets/pubg.jpg" alt="PUBG" />
+        <img src="assets/pubg.jpg?v=20270102b" alt="PUBG" />
         <div class="game-info">
           <h4>PUBG</h4>
           <p>PUBG Mobile</p>
@@ -258,7 +258,25 @@
     </div>
   </div>
 
+  <!-- Modal Order Detail -->
+  <div class="modal" id="modal-order-detail">
+    <div class="modal-content modal-large">
+      <button class="modal-close">×</button>
+      <div id="order-detail-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Cancel Confirm -->
+  <div class="modal" id="modal-cancel-confirm">
+    <div class="modal-content success">
+      <h2>Batalkan Pesanan?</h2>
+      <p id="cancel-confirm-text">Pesanan yang belum dibayar akan dipindahkan ke Dibatalkan.</p>
+      <button class="btn-primary btn-danger" id="btn-confirm-cancel">Ya, Batalkan</button>
+      <button class="btn-secondary" id="btn-abort-cancel">Tidak</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=20270102b"></script>
 </body>
 </html>

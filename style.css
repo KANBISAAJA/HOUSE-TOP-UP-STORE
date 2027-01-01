@@ -966,6 +966,246 @@ body {
   display: none !important;
 }
 
+/* Riwayat tabs, cards, detail */
+.riwayat-title {
+  font-size: 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.riwayat-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.riwayat-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.riwayat-tab.active {
+  background: #e3f2fd;
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.tab-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.riwayat-tab.active .tab-badge {
+  background: var(--primary);
+  color: #fff;
+}
+
+.order-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  cursor: pointer;
+}
+
+.order-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.order-card-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.order-card-meta {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.order-card-total {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-top: 6px;
+}
+
+.status-chip {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.status-chip.belum-dibayar {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.status-chip.diproses {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-chip.selesai {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-chip.dibatalkan {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.order-detail-title {
+  font-size: 18px;
+  margin: 0 28px 16px 0;
+}
+
+.order-detail-list {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.order-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.order-detail-row:last-child {
+  margin-bottom: 0;
+}
+
+.order-detail-row span:first-child {
+  color: var(--text-light);
+  flex-shrink: 0;
+}
+
+.order-detail-row span:last-child {
+  text-align: right;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.order-note {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.order-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-secondary,
+.btn-wa,
+.btn-danger-outline {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-secondary {
+  background: #e2e8f0;
+  color: var(--text);
+}
+
+.btn-wa {
+  background: #16a34a;
+  color: #fff;
+}
+
+.btn-danger,
+.btn-primary.btn-danger {
+  background: var(--danger);
+}
+
+.btn-danger-outline {
+  background: #fff;
+  color: var(--danger);
+  border: 1px solid #fecaca;
+}
+
+.admin-complete {
+  background: #0f766e;
+}
+
+#modal-cancel-confirm {
+  z-index: 240;
+}
+
+#modal-cancel-confirm .modal-content.success {
+  text-align: center;
+}
+
+#modal-cancel-confirm p {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-bottom: 8px;
+}
+
+#qris-order-id {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 8px;
+}
+
+.order-card-action {
+  margin-top: 10px;
+}
+
+.order-card .order-note {
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+
 /* ===== New Design Overrides ===== */
 
 .header {
