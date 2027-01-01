@@ -101,6 +101,12 @@ let history = [];
 let selectedDenom = null;
 let selectedPay = null;
 let currentProduct = null;
+let pendingOrderId = null;
+let currentHistoryTab = 'Belum Dibayar';
+let cancelOrderId = null;
+
+const ORDER_STATUSES = ['Belum Dibayar', 'Diproses', 'Selesai', 'Dibatalkan'];
+const HISTORY_KEY = 'rumah_topup_history';
 
 // ===== Helpers =====
 function formatRupiah(n) {
@@ -124,6 +130,189 @@ function closeModal(id) {
 
 function closeAllModals() {
   document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = String(text);
+  return node;
+}
+
+function isAdminMode() {
+  return new URLSearchParams(window.location.search).get('admin') === '1';
+}
+
+function saveHistory() {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function generateOrderId() {
+  const now = new Date();
+  const ymd = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+  let id = '';
+  do {
+    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+    id = `HTU-${ymd}-${suffix}`;
+  } while (history.some(order => order.id === id));
+  return id;
+}
+
+function formatOrderDate(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString('id-ID');
+}
+
+function statusClass(status) {
+  if (status === 'Belum Dibayar') return 'belum-dibayar';
+  if (status === 'Diproses') return 'diproses';
+  if (status === 'Selesai') return 'selesai';
+  return 'dibatalkan';
+}
+
+function normalizeOrder(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  let status = raw.status;
+  if (status === 'Menunggu Konfirmasi') status = 'Diproses';
+  if (!ORDER_STATUSES.includes(status)) status = 'Belum Dibayar';
+  return {
+    id: raw.id ? String(raw.id) : generateOrderId(),
+    product: raw.product ? String(raw.product) : '-',
+    productId: raw.productId ? String(raw.productId) : '',
+    productType: raw.productType ? String(raw.productType) : '',
+    denom: raw.denom ? String(raw.denom) : (raw.nominal ? String(raw.nominal) : '-'),
+    denomId: raw.denomId ? String(raw.denomId) : '',
+    userId: raw.userId ? String(raw.userId) : '-',
+    provider: raw.provider ? String(raw.provider) : '',
+    price: Number(raw.price) || 0,
+    cashback: Number(raw.cashback) || 0,
+    buyer: raw.buyer === 'Member' || raw.buyerType === 'Member' ? 'Member' : 'Tamu',
+    createdAt: raw.createdAt || raw.date || new Date().toISOString(),
+    status,
+    payment: raw.payment ? String(raw.payment) : 'QRIS',
+  };
+}
+
+function findOrder(id) {
+  return history.find(order => order.id === id) || null;
+}
+
+function countByStatus(status) {
+  return history.filter(order => order.status === status).length;
+}
+
+function waUrl(message) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+function openWhatsApp(message) {
+  window.open(waUrl(message), '_blank');
+}
+
+function paidWhatsAppMessage(order) {
+  const cashbackLine = order.buyer === 'Member'
+    ? `🎁 Cashback: ${formatRupiah(order.cashback || 0)}\n`
+    : '';
+  return (
+    `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
+    `Saya sudah bayar via QRIS.\n\n` +
+    `🧾 Invoice: ${order.id}\n` +
+    `🎮 Produk: ${order.product}\n` +
+    `💎 Nominal: ${order.denom}\n` +
+    `💰 Total: ${formatRupiah(order.price)}\n` +
+    `🆔 ID / No: ${order.userId}\n` +
+    `👤 Pembeli: ${order.buyer}\n` +
+    cashbackLine +
+    `\nMohon diproses. Terima kasih!`
+  );
+}
+
+function askAdminWhatsAppMessage(order) {
+  return (
+    `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
+    `Saya ingin menanyakan pesanan berikut.\n\n` +
+    `🧾 Invoice: ${order.id}\n` +
+    `🎮 Produk: ${order.product}\n` +
+    `💎 Nominal: ${order.denom}\n` +
+    `💰 Total: ${formatRupiah(order.price)}\n` +
+    `🆔 ID / No: ${order.userId}\n` +
+    `📌 Status: ${order.status}\n\n` +
+    `Mohon bantuannya. Terima kasih!`
+  );
+}
+
+function cancelWhatsAppMessage(order) {
+  return (
+    `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
+    `Saya ingin membatalkan pesanan berikut.\n\n` +
+    `🧾 Invoice: ${order.id}\n` +
+    `🎮 Produk: ${order.product}\n` +
+    `💎 Nominal: ${order.denom}\n` +
+    `💰 Total: ${formatRupiah(order.price)}\n` +
+    `🆔 ID / No: ${order.userId}\n` +
+    `📌 Status: ${order.status}\n\n` +
+    `Mohon bantuannya. Terima kasih!`
+  );
+}
+
+function refreshRiwayatIfVisible() {
+  const active = document.querySelector('.nav-item.active');
+  if (active && active.dataset.page === 'riwayat') {
+    showPage('riwayat');
+  }
+}
+
+function createOrderFromCheckout(userId) {
+  const providerEl = document.getElementById('provider-select');
+  const order = {
+    id: generateOrderId(),
+    product: currentProduct.name,
+    productId: currentProduct.id || '',
+    productType: currentProduct.type || '',
+    denom: selectedDenom.name,
+    denomId: selectedDenom.id || '',
+    userId: userId || '-',
+    provider: providerEl ? providerEl.value : '',
+    price: selectedDenom.price,
+    cashback: isMember() ? (user.cashback || 0) : 0,
+    buyer: isMember() ? 'Member' : 'Tamu',
+    createdAt: new Date().toISOString(),
+    status: 'Belum Dibayar',
+    payment: 'QRIS',
+  };
+  history.unshift(order);
+  saveHistory();
+  return order;
+}
+
+function markOrderPaid(orderId) {
+  const order = findOrder(orderId);
+  if (!order || order.status !== 'Belum Dibayar') return null;
+  order.status = 'Diproses';
+  saveHistory();
+  return order;
+}
+
+function markOrderCancelled(orderId) {
+  const order = findOrder(orderId);
+  if (!order || order.status !== 'Belum Dibayar') return null;
+  order.status = 'Dibatalkan';
+  saveHistory();
+  return order;
+}
+
+function markOrderCompleted(orderId) {
+  const order = findOrder(orderId);
+  if (!order || order.status !== 'Diproses') return null;
+  order.status = 'Selesai';
+  saveHistory();
+  return order;
 }
 
 // ===== Render Games =====
@@ -152,6 +341,7 @@ function openProduct(product, type) {
   currentProduct = { ...product, type };
   selectedDenom = null;
   selectedPay = null;
+  pendingOrderId = null;
 
   const isGame = type === 'game';  const needsProvider = type === 'ewallet' || type === 'pulsa';
   const needsId = type === 'game' || type === 'token' || type === 'ewallet' || type === 'pulsa';
@@ -222,12 +412,13 @@ function openProduct(product, type) {
 
     <div id="qris-section" style="display:none; text-align:center; margin-top:16px;">
       <h4 style="margin-bottom:10px;">Scan QRIS untuk Bayar</h4>
+      <p id="qris-order-id"></p>
       <img src="${QRIS_IMAGE}" alt="QRIS" style="width:100%; max-width:280px; border-radius:12px; border:1px solid #e2e8f0;" />
       <p style="font-size:12px; color:#64748b; margin-top:8px;">
         Transfer sesuai nominal di atas, lalu klik tombol di bawah.
       </p>
       <button class="btn-primary" id="btn-sudah-bayar" style="margin-top:12px; background:#16a34a;">
-        ✅ Saya Sudah Bayar — Konfirmasi via WA
+        Saya Sudah Bayar
       </button>
     </div>
 
@@ -288,6 +479,22 @@ function updateSummary() {
   }
 }
 
+function bindPaidButton(orderId) {
+  const btn = document.getElementById('btn-sudah-bayar');
+  if (!btn) return;
+  btn.onclick = () => {
+    const order = markOrderPaid(orderId);
+    if (!order) {
+      showToast('Pesanan tidak dapat dikonfirmasi');
+      return;
+    }
+    openWhatsApp(paidWhatsAppMessage(order));
+    closeModal('modal-product');
+    showToast('Silakan kirim pesan di WhatsApp');
+    refreshRiwayatIfVisible();
+  };
+}
+
 function showQRIS() {
   const userIdInput = document.getElementById('user-id-input');
   const userId = userIdInput ? userIdInput.value.trim() : '';
@@ -302,59 +509,104 @@ function showQRIS() {
     return;
   }
 
-  // Tampilkan QRIS
+  const order = createOrderFromCheckout(userId);
+  pendingOrderId = order.id;
+
   document.getElementById('qris-section').style.display = 'block';
   document.getElementById('btn-order').style.display = 'none';
+  const orderIdEl = document.getElementById('qris-order-id');
+  if (orderIdEl) orderIdEl.textContent = 'No. Pesanan: ' + order.id;
 
-  // Tombol konfirmasi → buka WhatsApp
-  document.getElementById('btn-sudah-bayar').onclick = () => {
-    const orderId = 'INV' + Date.now().toString().slice(-8);
-    const productName = currentProduct.name;
-    const denomName = selectedDenom.name;
-    const price = formatRupiah(selectedDenom.price);
-    const idText = userId || '-';
+  const memberHint = document.getElementById('member-hint');
+  if (memberHint) memberHint.style.display = 'none';
 
-    // Simpan ke riwayat
-    const buyerLabel = isMember() ? 'Member' : 'Tamu';
-    const cashbackAmount = isMember() ? (user.cashback || 0) : 0;
-    const order = {
-      id: orderId,
-      product: productName,
-      denom: denomName,
-      price: selectedDenom.price,
-      payment: 'QRIS',
-      userId: idText,
-      buyer: buyerLabel,
-      cashback: cashbackAmount,
-      status: 'Menunggu Konfirmasi',
-      date: new Date().toLocaleString('id-ID'),
-    };
-    history.unshift(order);
-    localStorage.setItem('rumah_topup_history', JSON.stringify(history));
+  bindPaidButton(order.id);
+}
 
-    // Pesan WhatsApp
-    const cashbackLine = isMember()
-      ? `🎁 Cashback: ${formatRupiah(cashbackAmount)}\n`
-      : '';
-    const message = encodeURIComponent(
-      `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
-      `Saya sudah bayar via QRIS.\n\n` +
-      `🧾 Invoice: ${orderId}\n` +
-      `🎮 Produk: ${productName}\n` +
-      `💎 Nominal: ${denomName}\n` +
-      `💰 Total: ${price}\n` +
-      `🆔 ID / No: ${idText}\n` +
-      `👤 Pembeli: ${buyerLabel}\n` +
-      cashbackLine +
-      `\nMohon diproses. Terima kasih!`
-    );
+function findProductByOrder(order) {
+  if (order.productType === 'ewallet' || order.productId === 'ewallet') return { product: EWALLET, type: 'ewallet' };
+  if (order.productType === 'pulsa' || order.productId === 'pulsa') return { product: PULSA, type: 'pulsa' };
+  if (order.productType === 'token' || order.productId === 'token') return { product: TOKEN, type: 'token' };
+  const game = GAMES.find(g => g.id === order.productId || g.name === order.product);
+  if (game) return { product: game, type: 'game' };
+  return null;
+}
 
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
-    window.open(waUrl, '_blank');
+function openOrderPayment(order) {
+  if (!order || order.status !== 'Belum Dibayar') {
+    showToast('Pesanan ini tidak dapat dibayar ulang');
+    return;
+  }
 
-    closeModal('modal-product');
-    showToast('Silakan kirim pesan di WhatsApp');
-  };
+  const found = findProductByOrder(order);
+  currentProduct = found ? { ...found.product, type: found.type } : { name: order.product, icon: '🎮', type: order.productType || 'game', denoms: [] };
+  selectedDenom = { id: order.denomId, name: order.denom, price: order.price };
+  pendingOrderId = order.id;
+
+  const detail = document.getElementById('product-detail');
+  detail.replaceChildren();
+
+  const header = el('div', 'product-header');
+  const icon = el('div', 'product-icon');
+  icon.style.background = 'linear-gradient(135deg, #1e88e5, #42a5f5)';
+  icon.textContent = currentProduct.icon || '🎮';
+  const headerText = document.createElement('div');
+  headerText.appendChild(el('h3', '', order.product));
+  headerText.appendChild(el('p', '', 'Lanjutkan pembayaran QRIS'));
+  header.appendChild(icon);
+  header.appendChild(headerText);
+  detail.appendChild(header);
+
+  const summary = el('div', 'order-summary');
+  const rows = [
+    ['No. Pesanan', order.id],
+    ['Produk', order.product],
+    ['Nominal', order.denom],
+    ['ID / No', order.userId],
+    ['Pembeli', order.buyer],
+    ['Total Bayar', formatRupiah(order.price)],
+  ];
+  if (order.provider) rows.splice(3, 0, ['Provider', order.provider]);
+  if (order.buyer === 'Member') rows.splice(rows.length - 1, 0, ['Cashback', formatRupiah(order.cashback || 0)]);
+  rows.forEach(([label, value]) => {
+    const row = el('div', 'row' + (label === 'Total Bayar' ? ' total' : ''));
+    row.appendChild(el('span', '', label));
+    row.appendChild(el('span', '', value));
+    summary.appendChild(row);
+  });
+  detail.appendChild(summary);
+
+  const qris = el('div', '');
+  qris.id = 'qris-section';
+  qris.style.textAlign = 'center';
+  qris.style.marginTop = '16px';
+  qris.appendChild(el('h4', '', 'Scan QRIS untuk Bayar'));
+  const orderIdNote = el('p', '', 'No. Pesanan: ' + order.id);
+  orderIdNote.id = 'qris-order-id';
+  qris.appendChild(orderIdNote);
+  const img = document.createElement('img');
+  img.src = QRIS_IMAGE;
+  img.alt = 'QRIS';
+  img.style.width = '100%';
+  img.style.maxWidth = '280px';
+  img.style.borderRadius = '12px';
+  img.style.border = '1px solid #e2e8f0';
+  qris.appendChild(img);
+  const hint = el('p', '', 'Transfer sesuai nominal di atas, lalu klik tombol di bawah.');
+  hint.style.fontSize = '12px';
+  hint.style.color = '#64748b';
+  hint.style.marginTop = '8px';
+  qris.appendChild(hint);
+  const paidBtn = el('button', 'btn-primary', 'Saya Sudah Bayar');
+  paidBtn.id = 'btn-sudah-bayar';
+  paidBtn.style.marginTop = '12px';
+  paidBtn.style.background = '#16a34a';
+  qris.appendChild(paidBtn);
+  detail.appendChild(qris);
+
+  closeModal('modal-order-detail');
+  openModal('modal-product');
+  bindPaidButton(order.id);
 }
 
 // ===== Auth =====
@@ -418,9 +670,198 @@ function updateUserUI() {
 }
 
 // ===== Pages =====
+function emptyStateMessage(status) {
+  if (status === 'Belum Dibayar') return 'Belum ada pesanan yang belum dibayar';
+  if (status === 'Diproses') return 'Belum ada pesanan yang diproses';
+  if (status === 'Selesai') return 'Belum ada pesanan yang selesai';
+  return 'Belum ada pesanan yang dibatalkan';
+}
+
+function renderOrderCard(order) {
+  const card = el('div', 'order-card');
+  card.dataset.orderId = order.id;
+
+  const top = el('div', 'order-card-top');
+  top.appendChild(el('div', 'order-card-name', order.product));
+  top.appendChild(el('span', 'status-chip ' + statusClass(order.status), order.status));
+  card.appendChild(top);
+
+  card.appendChild(el('div', 'order-card-meta', 'Nominal: ' + order.denom));
+  card.appendChild(el('div', 'order-card-meta', 'ID: ' + order.userId));
+  card.appendChild(el('div', 'order-card-meta', formatOrderDate(order.createdAt)));
+  card.appendChild(el('div', 'order-card-total', formatRupiah(order.price)));
+
+  if (order.status === 'Belum Dibayar') {
+    const cancelBtn = el('button', 'btn-danger-outline order-card-action', 'Batalkan');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCancelConfirm(order.id);
+    });
+    card.appendChild(cancelBtn);
+  }
+
+  if (order.status === 'Diproses') {
+    card.appendChild(el('div', 'order-note', 'Menunggu konfirmasi admin'));
+    const askBtn = el('button', 'btn-wa order-card-action', 'Tanya Admin');
+    askBtn.type = 'button';
+    askBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openWhatsApp(askAdminWhatsAppMessage(order));
+    });
+    card.appendChild(askBtn);
+  }
+
+  card.addEventListener('click', () => openOrderDetail(order.id));
+  return card;
+}
+
+function renderRiwayatPage(container) {
+  container.replaceChildren();
+
+  const title = el('h3', 'riwayat-title');
+  const icon = document.createElement('i');
+  icon.className = 'fas fa-receipt';
+  title.appendChild(icon);
+  title.appendChild(document.createTextNode(' Riwayat Transaksi'));
+  container.appendChild(title);
+
+  const tabs = el('div', 'riwayat-tabs');
+  ORDER_STATUSES.forEach(status => {
+    const tab = el('button', 'riwayat-tab' + (currentHistoryTab === status ? ' active' : ''));
+    tab.type = 'button';
+    tab.dataset.status = status;
+    tab.appendChild(document.createTextNode(status));
+    tab.appendChild(el('span', 'tab-badge', String(countByStatus(status))));
+    tab.addEventListener('click', () => {
+      currentHistoryTab = status;
+      renderRiwayatPage(container);
+    });
+    tabs.appendChild(tab);
+  });
+  container.appendChild(tabs);
+
+  const orders = history.filter(order => order.status === currentHistoryTab);
+  if (orders.length === 0) {
+    const empty = el('div', 'empty-state');
+    const emptyIcon = document.createElement('i');
+    emptyIcon.className = 'fas fa-receipt';
+    empty.appendChild(emptyIcon);
+    empty.appendChild(el('p', '', emptyStateMessage(currentHistoryTab)));
+    container.appendChild(empty);
+    return;
+  }
+
+  orders.forEach(order => container.appendChild(renderOrderCard(order)));
+}
+
+function addDetailRow(list, label, value) {
+  const row = el('div', 'order-detail-row');
+  row.appendChild(el('span', '', label));
+  row.appendChild(el('span', '', value));
+  list.appendChild(row);
+}
+
+function openOrderDetail(orderId) {
+  const order = findOrder(orderId);
+  if (!order) return;
+
+  const body = document.getElementById('order-detail-body');
+  body.replaceChildren();
+  body.appendChild(el('h2', 'order-detail-title', 'Detail Pesanan'));
+
+  const chipWrap = el('div', '');
+  chipWrap.style.marginBottom = '12px';
+  chipWrap.appendChild(el('span', 'status-chip ' + statusClass(order.status), order.status));
+  body.appendChild(chipWrap);
+
+  const list = el('div', 'order-detail-list');
+  addDetailRow(list, 'No. Pesanan', order.id);
+  addDetailRow(list, 'Produk', order.product);
+  if (order.provider) addDetailRow(list, 'Provider', order.provider);
+  addDetailRow(list, 'Nominal', order.denom);
+  addDetailRow(list, 'ID / No', order.userId);
+  addDetailRow(list, 'Harga', formatRupiah(order.price));
+  addDetailRow(list, 'Pembeli', order.buyer);
+  if (order.buyer === 'Member') addDetailRow(list, 'Cashback', formatRupiah(order.cashback || 0));
+  addDetailRow(list, 'Waktu', formatOrderDate(order.createdAt));
+  addDetailRow(list, 'Pembayaran', order.payment || 'QRIS');
+  addDetailRow(list, 'Status', order.status);
+  body.appendChild(list);
+
+  const actions = el('div', 'order-actions');
+
+  if (order.status === 'Belum Dibayar') {
+    const payBtn = el('button', 'btn-primary', 'Bayar Sekarang');
+    payBtn.type = 'button';
+    payBtn.addEventListener('click', () => openOrderPayment(order));
+    actions.appendChild(payBtn);
+
+    const cancelBtn = el('button', 'btn-danger-outline', 'Batalkan');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', () => openCancelConfirm(order.id));
+    actions.appendChild(cancelBtn);
+  }
+
+  if (order.status === 'Diproses') {
+    body.appendChild(el('div', 'order-note', 'Menunggu konfirmasi admin'));
+    const askBtn = el('button', 'btn-wa', 'Tanya Admin');
+    askBtn.type = 'button';
+    askBtn.addEventListener('click', () => openWhatsApp(askAdminWhatsAppMessage(order)));
+    actions.appendChild(askBtn);
+
+    const cancelNote = el('div', 'order-note', 'Hubungi admin untuk pembatalan');
+    body.appendChild(cancelNote);
+    const cancelWa = document.createElement('a');
+    cancelWa.className = 'btn-wa';
+    cancelWa.href = waUrl(cancelWhatsAppMessage(order));
+    cancelWa.target = '_blank';
+    cancelWa.rel = 'noopener noreferrer';
+    cancelWa.textContent = 'Hubungi Admin via WhatsApp';
+    cancelWa.style.display = 'block';
+    cancelWa.style.textAlign = 'center';
+    cancelWa.style.textDecoration = 'none';
+    actions.appendChild(cancelWa);
+  }
+
+  if (isAdminMode() && order.status === 'Diproses') {
+    const doneBtn = el('button', 'btn-primary admin-complete', 'Tandai Selesai');
+    doneBtn.type = 'button';
+    doneBtn.addEventListener('click', () => {
+      const updated = markOrderCompleted(order.id);
+      if (!updated) {
+        showToast('Pesanan tidak dapat ditandai selesai');
+        return;
+      }
+      showToast('Pesanan ditandai selesai');
+      closeModal('modal-order-detail');
+      currentHistoryTab = 'Selesai';
+      refreshRiwayatIfVisible();
+    });
+    actions.appendChild(doneBtn);
+  }
+
+  if (actions.childNodes.length) body.appendChild(actions);
+  openModal('modal-order-detail');
+}
+
+function openCancelConfirm(orderId) {
+  const order = findOrder(orderId);
+  if (!order || order.status !== 'Belum Dibayar') {
+    showToast('Pesanan ini tidak dapat dibatalkan');
+    return;
+  }
+  cancelOrderId = order.id;
+  const text = document.getElementById('cancel-confirm-text');
+  if (text) {
+    text.textContent = 'Pesanan ' + order.id + ' akan dipindahkan ke Dibatalkan.';
+  }
+  openModal('modal-cancel-confirm');
+}
+
 function showPage(page) {
   // Hide main content sections for non-home
-  const mainSections = document.querySelectorAll('.banner, .saldo-section, .category-menu, .promo-text, .produk-harian, .game-section');
+  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo');
   const existingPage = document.getElementById('dynamic-page');
 
   if (existingPage) existingPage.remove();
@@ -458,41 +899,8 @@ function showPage(page) {
       });
     });
   } else if (page === 'riwayat') {
-    if (!user) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <i class="fas fa-shopping-cart"></i>
-          <p>Silakan masuk untuk melihat riwayat transaksi</p>
-          <button class="btn-primary" style="margin-top:16px;width:auto;padding:10px 24px" id="btn-login-riwayat">Masuk</button>
-        </div>
-      `;
-      document.querySelector('.header').after(container);
-      document.getElementById('btn-login-riwayat').addEventListener('click', () => openModal('modal-login'));
-      return;
-    }
-
-    if (history.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <i class="fas fa-receipt"></i>
-          <p>Belum ada transaksi</p>
-        </div>
-      `;
-    } else {
-      container.innerHTML = `
-        <h3 style="margin-bottom:16px"><i class="fas fa-receipt"></i> Riwayat Transaksi</h3>
-        ${history.map(h => `
-          <div class="history-item">
-            <div class="top">
-              <span class="name">${h.product} - ${h.denom}</span>
-              <span class="status">${h.status}</span>
-            </div>
-            <div class="detail">${h.id} • ${formatRupiah(h.price)} • ${h.date}</div>
-          </div>
-        `).join('')}
-      `;
-    }
     document.querySelector('.header').after(container);
+    renderRiwayatPage(container);
   } else if (page === 'akun') {
     if (!user) {
       container.innerHTML = `
@@ -516,7 +924,7 @@ function showPage(page) {
       <div class="akun-menu">
         <div class="akun-menu-item" id="akun-cashback"><i class="fas fa-coins"></i> <span></span></div>
         <div class="akun-menu-item" id="akun-reseller"><i class="fas fa-wallet"></i> <span></span></div>
-        <div class="akun-menu-item"><i class="fas fa-history"></i> Riwayat Transaksi</div>
+        <div class="akun-menu-item" id="akun-riwayat"><i class="fas fa-history"></i> Riwayat Transaksi</div>
         <div class="akun-menu-item"><i class="fas fa-headset"></i> Bantuan & CS</div>
         <div class="akun-menu-item logout" id="btn-logout"><i class="fas fa-sign-out-alt"></i> Keluar</div>
       </div>
@@ -528,6 +936,11 @@ function showPage(page) {
     document.getElementById('akun-wa').textContent = user.wa ? String(user.wa) : '';
     document.querySelector('#akun-cashback span').textContent = 'Saldo Cashback: ' + formatRupiah(user.cashback || 0);
     document.querySelector('#akun-reseller span').textContent = 'Saldo Reseller: ' + formatRupiah(user.reseller || 0);
+    document.getElementById('akun-riwayat').addEventListener('click', () => {
+      showPage('riwayat');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('[data-page="riwayat"]').classList.add('active');
+    });
     document.getElementById('btn-logout').addEventListener('click', () => {
       user = null;
       localStorage.removeItem('rumah_topup_user');
@@ -545,7 +958,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Load saved data
   try {
     user = JSON.parse(localStorage.getItem('rumah_topup_user'));
-    history = JSON.parse(localStorage.getItem('rumah_topup_history')) || [];
+    const storedHistory = JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+    history = Array.isArray(storedHistory) ? storedHistory.map(normalizeOrder).filter(Boolean) : [];
+    saveHistory();
   } catch (e) {
     user = null;
     history = [];
@@ -643,6 +1058,26 @@ document.addEventListener('DOMContentLoaded', () => {
   // Success close
   document.getElementById('btn-close-success').addEventListener('click', () => {
     closeModal('modal-success');
+  });
+
+  document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+    if (!cancelOrderId) return;
+    const updated = markOrderCancelled(cancelOrderId);
+    cancelOrderId = null;
+    closeModal('modal-cancel-confirm');
+    closeModal('modal-order-detail');
+    if (!updated) {
+      showToast('Pesanan tidak dapat dibatalkan');
+      return;
+    }
+    showToast('Pesanan dibatalkan');
+    currentHistoryTab = 'Dibatalkan';
+    refreshRiwayatIfVisible();
+  });
+
+  document.getElementById('btn-abort-cancel').addEventListener('click', () => {
+    cancelOrderId = null;
+    closeModal('modal-cancel-confirm');
   });
 
   // Category buttons
