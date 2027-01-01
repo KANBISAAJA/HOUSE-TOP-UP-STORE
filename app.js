@@ -542,7 +542,7 @@ function openProduct(product, type) {
         Transfer sesuai nominal di atas, lalu klik tombol di bawah.
       </p>
       <button class="btn-primary" id="btn-sudah-bayar" style="margin-top:12px; background:#16a34a;">
-        Saya Sudah Bayar
+        Konfirmasi
       </button>
     </div>
 
@@ -721,7 +721,7 @@ function openOrderPayment(order) {
   hint.style.color = '#64748b';
   hint.style.marginTop = '8px';
   qris.appendChild(hint);
-  const paidBtn = el('button', 'btn-primary', 'Saya Sudah Bayar');
+  const paidBtn = el('button', 'btn-primary', 'Konfirmasi');
   paidBtn.id = 'btn-sudah-bayar';
   paidBtn.style.marginTop = '12px';
   paidBtn.style.background = '#16a34a';
