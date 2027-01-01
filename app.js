@@ -1,3 +1,7 @@
+// ===== PENGATURAN TOKO (UBAH DI SINI) =====
+const WHATSAPP_NUMBER = '6281234567890'; // Ganti dengan nomor WA kamu (format 62...)
+const QRIS_IMAGE = 'qris.jpg';           // Nama file QRIS
+
 // ===== Data =====
 const GAMES = [
   { id: 'mlbb', name: 'Mobile Legends', short: 'MLBB', icon: '⚔️', class: 'mlbb', denoms: [
@@ -202,13 +206,6 @@ function openProduct(product, type) {
       `).join('')}
     </div>
 
-    <div class="payment-methods">
-      <h4>Metode Pembayaran</h4>
-      <div class="pay-options" id="pay-options">
-        ${PAYMENTS.map(p => `<div class="pay-option" data-pay="${p}">${p}</div>`).join('')}
-      </div>
-    </div>
-
     <div class="order-summary" id="order-summary" style="display:none">
       <div class="row"><span>Produk</span><span id="sum-produk">-</span></div>
       <div class="row"><span>Harga</span><span id="sum-harga">-</span></div>
@@ -216,7 +213,18 @@ function openProduct(product, type) {
       <div class="row total"><span>Total Bayar</span><span id="sum-total">-</span></div>
     </div>
 
-    <button class="btn-primary" id="btn-order" disabled>Pesan Sekarang</button>
+    <div id="qris-section" style="display:none; text-align:center; margin-top:16px;">
+      <h4 style="margin-bottom:10px;">Scan QRIS untuk Bayar</h4>
+      <img src="${QRIS_IMAGE}" alt="QRIS" style="width:100%; max-width:280px; border-radius:12px; border:1px solid #e2e8f0;" />
+      <p style="font-size:12px; color:#64748b; margin-top:8px;">
+        Transfer sesuai nominal di atas, lalu klik tombol di bawah.
+      </p>
+      <button class="btn-primary" id="btn-sudah-bayar" style="margin-top:12px; background:#16a34a;">
+        ✅ Saya Sudah Bayar — Konfirmasi via WA
+      </button>
+    </div>
+
+    <button class="btn-primary" id="btn-order" disabled style="margin-top:12px;">Lanjut Bayar QRIS</button>
   `;
 
   document.getElementById('product-detail').innerHTML = html;
@@ -232,16 +240,7 @@ function openProduct(product, type) {
     });
   });
 
-  document.querySelectorAll('.pay-option').forEach(el => {
-    el.addEventListener('click', () => {
-      document.querySelectorAll('.pay-option').forEach(e => e.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedPay = el.dataset.pay;
-      updateSummary();
-    });
-  });
-
-  document.getElementById('btn-order').addEventListener('click', placeOrder);
+  document.getElementById('btn-order').addEventListener('click', showQRIS);
 }
 
 function updateSummary() {
@@ -252,16 +251,11 @@ function updateSummary() {
     document.getElementById('sum-produk').textContent = selectedDenom.name;
     document.getElementById('sum-harga').textContent = formatRupiah(selectedDenom.price);
     document.getElementById('sum-total').textContent = formatRupiah(selectedDenom.price);
-    btn.disabled = !selectedPay;
+    btn.disabled = false;
   }
 }
 
-function placeOrder() {
-  if (!selectedDenom || !selectedPay) {
-    showToast('Pilih nominal dan metode pembayaran');
-    return;
-  }
-
+function showQRIS() {
   const userIdInput = document.getElementById('user-id-input');
   const userId = userIdInput ? userIdInput.value.trim() : '';
 
@@ -270,54 +264,55 @@ function placeOrder() {
     return;
   }
 
-  if (!user) {
-    showToast('Silakan masuk terlebih dahulu');
-    closeModal('modal-product');
-    openModal('modal-login');
+  if (!selectedDenom) {
+    showToast('Pilih nominal terlebih dahulu');
     return;
   }
 
-  // Simulate processing
-  const btn = document.getElementById('btn-order');
-  btn.disabled = true;
-  btn.textContent = 'Memproses...';
+  // Tampilkan QRIS
+  document.getElementById('qris-section').style.display = 'block';
+  document.getElementById('btn-order').style.display = 'none';
 
-  setTimeout(() => {
+  // Tombol konfirmasi WA
+  document.getElementById('btn-sudah-bayar').onclick = () => {
+    const orderId = 'INV' + Date.now().toString().slice(-8);
+    const productName = currentProduct.name;
+    const denomName = selectedDenom.name;
+    const price = formatRupiah(selectedDenom.price);
+    const idText = userId || '-';
+
+    // Simpan ke riwayat (status menunggu)
     const order = {
-      id: 'INV' + Date.now().toString().slice(-8),
-      product: currentProduct.name,
-      denom: selectedDenom.name,
+      id: orderId,
+      product: productName,
+      denom: denomName,
       price: selectedDenom.price,
-      payment: selectedPay,
-      userId: userId || '-',
-      status: 'Sukses',
+      payment: 'QRIS',
+      userId: idText,
+      status: 'Menunggu Konfirmasi',
       date: new Date().toLocaleString('id-ID'),
     };
-
     history.unshift(order);
     localStorage.setItem('rumah_topup_history', JSON.stringify(history));
 
-    // Update saldo cashback (fake 1%)
-    if (user) {
-      user.cashback = (user.cashback || 0) + Math.floor(selectedDenom.price * 0.01);
-      localStorage.setItem('rumah_topup_user', JSON.stringify(user));
-      updateUserUI();
-    }
+    // Pesan WhatsApp
+    const message = encodeURIComponent(
+      `Halo Admin RUMAH TOP UP STORE 👋\n\n` +
+      `Saya sudah bayar via QRIS.\n\n` +
+      `🧾 Invoice: ${orderId}\n` +
+      `🎮 Produk: ${productName}\n` +
+      `💎 Nominal: ${denomName}\n` +
+      `💰 Total: ${price}\n` +
+      `🆔 ID / No: ${idText}\n\n` +
+      `Mohon diproses. Terima kasih!`
+    );
+
+    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+    window.open(waUrl, '_blank');
 
     closeModal('modal-product');
-
-    // Show success
-    document.getElementById('success-msg').textContent = `${currentProduct.name} - ${selectedDenom.name} berhasil diproses!`;
-    document.getElementById('order-info').innerHTML = `
-      <div class="row"><span>No. Invoice</span><span>${order.id}</span></div>
-      <div class="row"><span>Produk</span><span>${order.product}</span></div>
-      <div class="row"><span>Nominal</span><span>${order.denom}</span></div>
-      <div class="row"><span>Total</span><span>${formatRupiah(order.price)}</span></div>
-      <div class="row"><span>Pembayaran</span><span>${order.payment}</span></div>
-      <div class="row"><span>Status</span><span style="color:#16a34a;font-weight:600">Sukses</span></div>
-    `;
-    openModal('modal-success');
-  }, 1500);
+    showToast('Silakan kirim bukti di WhatsApp');
+  };
 }
 
 // ===== Auth =====
