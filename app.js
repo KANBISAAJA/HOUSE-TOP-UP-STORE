@@ -210,7 +210,14 @@ function openProduct(product, type) {
       <div class="row"><span>Produk</span><span id="sum-produk">-</span></div>
       <div class="row"><span>Harga</span><span id="sum-harga">-</span></div>
       <div class="row"><span>Biaya Admin</span><span>Rp0</span></div>
+      <div class="row"><span>Pembeli</span><span id="sum-pembeli">-</span></div>
+      <div class="row cashback" id="sum-cashback-row" style="display:none"><span>Cashback</span><span id="sum-cashback">-</span></div>
       <div class="row total"><span>Total Bayar</span><span id="sum-total">-</span></div>
+    </div>
+
+    <div class="member-hint" id="member-hint">
+      <p>Login sebagai member untuk dapat cashback</p>
+      <button type="button" class="btn-hint-login" id="btn-login-checkout">Masuk</button>
     </div>
 
     <div id="qris-section" style="display:none; text-align:center; margin-top:16px;">
@@ -241,6 +248,23 @@ function openProduct(product, type) {
   });
 
   document.getElementById('btn-order').addEventListener('click', showQRIS);
+
+  const loginCheckoutBtn = document.getElementById('btn-login-checkout');
+  if (loginCheckoutBtn) {
+    loginCheckoutBtn.addEventListener('click', () => openModal('modal-login'));
+  }
+
+  refreshCheckoutMembership();
+}
+
+function isMember() {
+  return !!user;
+}
+
+function refreshCheckoutMembership() {
+  const hint = document.getElementById('member-hint');
+  if (hint) hint.style.display = isMember() ? 'none' : 'flex';
+  if (selectedDenom) updateSummary();
 }
 
 function updateSummary() {
@@ -250,6 +274,15 @@ function updateSummary() {
     summary.style.display = 'block';
     document.getElementById('sum-produk').textContent = selectedDenom.name;
     document.getElementById('sum-harga').textContent = formatRupiah(selectedDenom.price);
+    document.getElementById('sum-pembeli').textContent = isMember() ? 'Member' : 'Tamu';
+    const cashbackRow = document.getElementById('sum-cashback-row');
+    const cashbackEl = document.getElementById('sum-cashback');
+    if (isMember()) {
+      cashbackRow.style.display = 'flex';
+      cashbackEl.textContent = formatRupiah(user.cashback || 0);
+    } else {
+      cashbackRow.style.display = 'none';
+    }
     document.getElementById('sum-total').textContent = formatRupiah(selectedDenom.price);
     btn.disabled = false;
   }
@@ -282,6 +315,8 @@ function showQRIS() {
     const idText = userId || '-';
 
     // Simpan ke riwayat
+    const buyerLabel = isMember() ? 'Member' : 'Tamu';
+    const cashbackAmount = isMember() ? (user.cashback || 0) : 0;
     const order = {
       id: orderId,
       product: productName,
@@ -289,6 +324,8 @@ function showQRIS() {
       price: selectedDenom.price,
       payment: 'QRIS',
       userId: idText,
+      buyer: buyerLabel,
+      cashback: cashbackAmount,
       status: 'Menunggu Konfirmasi',
       date: new Date().toLocaleString('id-ID'),
     };
@@ -296,6 +333,9 @@ function showQRIS() {
     localStorage.setItem('rumah_topup_history', JSON.stringify(history));
 
     // Pesan WhatsApp
+    const cashbackLine = isMember()
+      ? `🎁 Cashback: ${formatRupiah(cashbackAmount)}\n`
+      : '';
     const message = encodeURIComponent(
       `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
       `Saya sudah bayar via QRIS.\n\n` +
@@ -303,8 +343,10 @@ function showQRIS() {
       `🎮 Produk: ${productName}\n` +
       `💎 Nominal: ${denomName}\n` +
       `💰 Total: ${price}\n` +
-      `🆔 ID / No: ${idText}\n\n` +
-      `Mohon diproses. Terima kasih!`
+      `🆔 ID / No: ${idText}\n` +
+      `👤 Pembeli: ${buyerLabel}\n` +
+      cashbackLine +
+      `\nMohon diproses. Terima kasih!`
     );
 
     const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
@@ -316,16 +358,63 @@ function showQRIS() {
 }
 
 // ===== Auth =====
+function setLockedSaldo(amountEl, cardEl, message) {
+  if (cardEl) cardEl.classList.add('locked');
+  if (!amountEl) return;
+  amountEl.classList.add('locked-text');
+  amountEl.replaceChildren();
+  const lock = document.createElement('i');
+  lock.className = 'fas fa-lock saldo-lock';
+  amountEl.appendChild(lock);
+  amountEl.appendChild(document.createTextNode(' ' + message));
+}
+
+function setOpenSaldo(amountEl, cardEl, amount) {
+  if (cardEl) cardEl.classList.remove('locked');
+  if (!amountEl) return;
+  amountEl.classList.remove('locked-text');
+  amountEl.textContent = formatRupiah(amount);
+}
+
+function renderLoginButton() {
+  const btn = document.getElementById('btn-login');
+  if (!btn) return;
+  btn.replaceChildren();
+  const icon = document.createElement('i');
+  icon.className = 'fas fa-user';
+  const span = document.createElement('span');
+  const nama = user && user.nama ? String(user.nama).trim() : '';
+  span.textContent = nama ? nama.split(' ')[0] : 'Pengguna';
+  btn.appendChild(icon);
+  btn.appendChild(span);
+}
+
 function updateUserUI() {
-  const cashback = user ? (user.cashback || 0) : 0;
-  const reseller = user ? (user.reseller || 0) : 0;
-  document.getElementById('saldo-cashback').textContent = formatRupiah(cashback);
-  document.getElementById('saldo-reseller').textContent = formatRupiah(reseller);
+  const cashbackEl = document.getElementById('saldo-cashback');
+  const resellerEl = document.getElementById('saldo-reseller');
+  const cashbackCard = document.getElementById('card-cashback');
+  const resellerCard = document.getElementById('card-reseller');
   const headerSaldo = document.getElementById('saldo-header');
-  if (headerSaldo) headerSaldo.textContent = formatRupiah(cashback);
-  document.getElementById('btn-login').innerHTML = user
-    ? `<i class="fas fa-user"></i><span>${user.nama.split(' ')[0]}</span>`
-    : `<i class="fas fa-user"></i><span>Pengguna</span>`;
+
+  if (isMember()) {
+    const cashback = user.cashback || 0;
+    const reseller = user.reseller || 0;
+    setOpenSaldo(cashbackEl, cashbackCard, cashback);
+    setOpenSaldo(resellerEl, resellerCard, reseller);
+    if (headerSaldo) headerSaldo.textContent = formatRupiah(cashback);
+  } else {
+    setLockedSaldo(cashbackEl, cashbackCard, 'Login untuk dapat cashback');
+    setLockedSaldo(resellerEl, resellerCard, 'Login untuk lihat saldo');
+    if (headerSaldo) {
+      headerSaldo.replaceChildren();
+      const lock = document.createElement('i');
+      lock.className = 'fas fa-lock';
+      headerSaldo.appendChild(lock);
+    }
+  }
+
+  renderLoginButton();
+  refreshCheckoutMembership();
 }
 
 // ===== Pages =====
@@ -420,19 +509,25 @@ function showPage(page) {
 
     container.innerHTML = `
       <div class="akun-card">
-        <div class="akun-avatar">${user.nama.charAt(0).toUpperCase()}</div>
-        <h3>${user.nama}</h3>
-        <p style="color:var(--text-light);font-size:13px">${user.wa}</p>
+        <div class="akun-avatar" id="akun-avatar"></div>
+        <h3 id="akun-nama"></h3>
+        <p id="akun-wa" style="color:var(--text-light);font-size:13px"></p>
       </div>
       <div class="akun-menu">
-        <div class="akun-menu-item"><i class="fas fa-coins"></i> Saldo Cashback: ${formatRupiah(user.cashback || 0)}</div>
-        <div class="akun-menu-item"><i class="fas fa-wallet"></i> Saldo Reseller: ${formatRupiah(user.reseller || 0)}</div>
+        <div class="akun-menu-item" id="akun-cashback"><i class="fas fa-coins"></i> <span></span></div>
+        <div class="akun-menu-item" id="akun-reseller"><i class="fas fa-wallet"></i> <span></span></div>
         <div class="akun-menu-item"><i class="fas fa-history"></i> Riwayat Transaksi</div>
         <div class="akun-menu-item"><i class="fas fa-headset"></i> Bantuan & CS</div>
         <div class="akun-menu-item logout" id="btn-logout"><i class="fas fa-sign-out-alt"></i> Keluar</div>
       </div>
     `;
     document.querySelector('.header').after(container);
+    const nama = user.nama ? String(user.nama) : '';
+    document.getElementById('akun-avatar').textContent = nama ? nama.charAt(0).toUpperCase() : '?';
+    document.getElementById('akun-nama').textContent = nama;
+    document.getElementById('akun-wa').textContent = user.wa ? String(user.wa) : '';
+    document.querySelector('#akun-cashback span').textContent = 'Saldo Cashback: ' + formatRupiah(user.cashback || 0);
+    document.querySelector('#akun-reseller span').textContent = 'Saldo Reseller: ' + formatRupiah(user.reseller || 0);
     document.getElementById('btn-logout').addEventListener('click', () => {
       user = null;
       localStorage.removeItem('rumah_topup_user');
@@ -510,6 +605,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateUserUI();
     closeModal('modal-login');
     showToast('Berhasil masuk! Selamat datang 👋');
+    refreshCheckoutMembership();
   });
 
   // Register form
@@ -529,6 +625,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateUserUI();
     closeModal('modal-register');
     showToast('Pendaftaran berhasil! Selamat datang 🎉');
+    refreshCheckoutMembership();
   });
 
   // Switch login/register
