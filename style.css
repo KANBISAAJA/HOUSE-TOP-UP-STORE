@@ -965,3 +965,266 @@ body {
 .hidden {
   display: none !important;
 }
+
+/* ===== New Design Overrides ===== */
+
+.header {
+  background: linear-gradient(90deg, #0d47a1, #1565c0);
+  color: white;
+  border: none;
+}
+
+.logo-icon {
+  background: white;
+  color: #1565c0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.logo-text {
+  color: white;
+  font-size: 15px;
+}
+
+.logo-text span {
+  color: #90caf9;
+}
+
+.saldo-header {
+  color: white;
+  font-weight: 700;
+}
+
+.btn-icon {
+  color: white;
+}
+
+/* Hero Banner */
+.hero-banner {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  background: #0a1628;
+}
+
+.hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10,22,40,0.85) 0%, rgba(10,22,40,0.4) 60%, transparent 100%);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hero-badge {
+  background: rgba(30,136,229,0.9);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  display: inline-block;
+  width: fit-content;
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+}
+
+.hero-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: white;
+  line-height: 1.1;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  margin: 0 0 6px 0;
+}
+
+.hero-sub {
+  color: #e3f2fd;
+  font-size: 13px;
+  font-style: italic;
+  margin: 0;
+}
+
+/* Saldo section tweaks */
+.saldo-section {
+  margin-top: -20px;
+  position: relative;
+  z-index: 5;
+  background: #f0f4f8;
+  border-radius: 20px 20px 0 0;
+  padding: 16px;
+}
+
+.btn-user {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #1e88e5;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 11px;
+  cursor: pointer;
+  min-width: 70px;
+}
+
+/* Promo Box */
+.promo-box {
+  background: linear-gradient(135deg, #0d47a1, #1565c0);
+  margin: 12px 16px;
+  border-radius: 16px;
+  padding: 14px 16px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.promo-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.promo-list {
+  list-style: none;
+  font-size: 12px;
+}
+
+.promo-list li {
+  margin-bottom: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.promo-list i {
+  color: #4fc3f7;
+  margin-top: 2px;
+}
+
+.promo-gift {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-size: 48px;
+  opacity: 0.25;
+}
+
+/* Section header */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.lihat-semua {
+  font-size: 12px;
+  color: #1e88e5;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* Game cards with images */
+.game-card {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  cursor: pointer;
+}
+
+.game-card img {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  display: block;
+}
+
+.game-card .game-info {
+  padding: 8px 10px 10px;
+}
+
+.game-card .arrow {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* Produk cards arrow */
+.produk-card {
+  position: relative;
+}
+
+.produk-card .arrow {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* Bottom promo */
+.bottom-promo {
+  margin: 16px;
+  background: linear-gradient(135deg, #0d47a1, #1976d2);
+  border-radius: 16px;
+  padding: 16px;
+  color: white;
+}
+
+.bottom-promo-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bottom-promo-content i {
+  font-size: 28px;
+  color: #81d4fa;
+}
+
+.bottom-promo-content h4 {
+  font-size: 14px;
+  margin: 0 0 2px 0;
+}
+
+.bottom-promo-content p {
+  font-size: 11px;
+  margin: 0;
+  opacity: 0.9;
+}
+
+.btn-promo {
+  background: #42a5f5;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+/* Hide old banner */
+.banner { display: none; }
