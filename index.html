@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RUMAH TOP UP STORE - Top Up Game, E-Wallet, Pulsa Hemat & Instan</title>
+  <title>HOUSE TOP UP STORE - Top Up Game, E-Wallet, Pulsa</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 </head>
@@ -12,38 +12,23 @@
   <header class="header">
     <div class="header-top">
       <div class="logo">
-        <span class="logo-icon">▶</span>
-        <span class="logo-text">RUMAH <span>TOP UP</span></span>
+        <span class="logo-icon"><i class="fas fa-home"></i></span>
+        <span class="logo-text">HOUSE <span>TOP UP STORE</span></span>
       </div>
       <div class="header-actions">
-        <span class="saldo-header">Rp0</span>
+        <span class="saldo-header" id="saldo-header">Rp0</span>
         <button class="btn-icon" id="btn-menu"><i class="fas fa-ellipsis-v"></i></button>
       </div>
     </div>
   </header>
 
-  <!-- Banner -->
-  <section class="banner">
-    <div class="banner-content">
-      <h1>Hemat & Instan di RUMAH TOP UP STORE</h1>
-      <div class="banner-phones">
-        <div class="phone-mockup">
-          <div class="phone-screen">
-            <div class="app-header">RUMAH TOP UP</div>
-            <div class="app-grid">
-              <div class="app-item">MLBB</div>
-              <div class="app-item">FF</div>
-              <div class="app-item">PUBG</div>
-              <div class="app-item">Genshin</div>
-            </div>
-          </div>
-        </div>
-        <div class="banner-text">
-          <h2>RUMAH TOP UP STORE</h2>
-          <p>Harga Hemat & Pengiriman Instan!</p>
-          <div class="google-play">GET IT ON<br><strong>Google Play</strong></div>
-        </div>
-      </div>
+  <!-- Hero Banner -->
+  <section class="hero-banner">
+    <img src="assets/hero.jpg" alt="Banner" class="hero-img" />
+    <div class="hero-overlay">
+      <div class="hero-badge">TOP UP GAME • PULSA • E-WALLET</div>
+      <h1 class="hero-title">HOUSE<br>TOP UP STORE</h1>
+      <p class="hero-sub">Top Up Sekarang!<br>Game Lancar, Main Makin Seru!</p>
     </div>
   </section>
 
@@ -63,9 +48,9 @@
         <div class="saldo-label">Saldo Reseller</div>
       </div>
     </div>
-    <button class="btn-masuk" id="btn-login">
-      <i class="fas fa-sign-in-alt"></i>
-      <span>Masuk</span>
+    <button class="btn-user" id="btn-login">
+      <i class="fas fa-user"></i>
+      <span>Pengguna</span>
     </button>
   </section>
 
@@ -89,43 +74,48 @@
     </button>
   </section>
 
-  <!-- Promo Text -->
-  <section class="promo-text">
-    <a href="#" class="promo-link">Top Up yang pasti-pasti aja di RUMAH TOP UP STORE</a>
-    <ul>
-      <li><span class="icon">💎</span> <strong>Pasti Hemat</strong> kode promo & diskon setiap hari.</li>
-      <li><span class="icon">🚚</span> <strong>Pasti Instan</strong> proses hanya hitungan detik.</li>
-      <li><span class="icon">✅</span> <strong>Pasti Official</strong> garansi pengembalian uang 100%.</li>
+  <!-- Promo Box -->
+  <section class="promo-box">
+    <div class="promo-header">
+      <i class="fas fa-bullhorn"></i>
+      <span>Top Up yang pasti-pasti aja di <strong>HOUSE TOP UP STORE</strong></span>
+    </div>
+    <ul class="promo-list">
+      <li><i class="fas fa-check-circle"></i> <strong>Pasti Hemat</strong> kode promo & diskon setiap hari.</li>
+      <li><i class="fas fa-check-circle"></i> <strong>Pasti Instan</strong> proses hanya hitungan detik.</li>
+      <li><i class="fas fa-check-circle"></i> <strong>Pasti Official</strong> garansi pengembalian uang 100%.</li>
     </ul>
+    <div class="promo-gift"><i class="fas fa-gift"></i></div>
   </section>
 
   <!-- Produk Harian -->
   <section class="produk-harian">
-    <h3><i class="fas fa-bolt"></i> Produk Harian</h3>
+    <div class="section-header">
+      <h3><i class="fas fa-bolt"></i> Produk Harian</h3>
+      <a href="#" class="lihat-semua">Lihat Semua →</a>
+    </div>
     <div class="produk-grid">
       <div class="produk-card" data-category="ewallet">
         <div class="produk-img ewallet">
-          <div class="logos">
-            <span>DANA</span><span>OVO</span><span>GoPay</span><span>ShopeePay</span>
-          </div>
+          <div class="logos"><span>DANA</span><span>OVO</span><span>GoPay</span><span>ShopeePay</span></div>
           <i class="fas fa-wallet"></i>
         </div>
         <div class="produk-info">
           <h4>E-Wallet</h4>
           <p>Top Up Saldo E-Wallet</p>
         </div>
+        <i class="fas fa-chevron-right arrow"></i>
       </div>
       <div class="produk-card" data-category="pulsa">
         <div class="produk-img pulsa">
-          <div class="logos">
-            <span>XL</span><span>Telkomsel</span><span>Indosat</span><span>Tri</span>
-          </div>
+          <div class="logos"><span>XL</span><span>Telkomsel</span><span>Indosat</span><span>Tri</span></div>
           <i class="fas fa-mobile-alt"></i>
         </div>
         <div class="produk-info">
           <h4>Pulsa</h4>
           <p>Isi Pulsa All Operator</p>
         </div>
+        <i class="fas fa-chevron-right arrow"></i>
       </div>
       <div class="produk-card" data-category="token">
         <div class="produk-img token">
@@ -135,26 +125,56 @@
           <h4>Token PLN</h4>
           <p>Token Listrik PLN</p>
         </div>
+        <i class="fas fa-chevron-right arrow"></i>
       </div>
     </div>
   </section>
 
   <!-- Game Populer -->
-  <section class="game-section" id="game-section">
-    <h3><i class="fas fa-gamepad"></i> Game Populer</h3>
-    <div class="game-grid" id="game-grid">
-      <!-- Filled by JS -->
+  <section class="game-section">
+    <div class="section-header">
+      <h3><i class="fas fa-gamepad"></i> Game Populer</h3>
+      <a href="#" class="lihat-semua">Lihat Semua →</a>
+    </div>
+    <div class="game-grid">
+      <div class="game-card" data-id="mlbb">
+        <img src="assets/mlbb.jpg" alt="MLBB" />
+        <div class="game-info">
+          <h4>MLBB</h4>
+          <p>Mobile Legends</p>
+        </div>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+      <div class="game-card" data-id="ff">
+        <img src="assets/ff.jpg" alt="Free Fire" />
+        <div class="game-info">
+          <h4>FF</h4>
+          <p>Free Fire</p>
+        </div>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+      <div class="game-card" data-id="pubg">
+        <img src="assets/pubg.jpg" alt="PUBG" />
+        <div class="game-info">
+          <h4>PUBG</h4>
+          <p>PUBG Mobile</p>
+        </div>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
     </div>
   </section>
 
-  <!-- Download Banner -->
-  <div class="download-banner">
-    <button class="close-download">×</button>
-    <div class="download-content">
-      <span>Unduh Aplikasi RUMAH TOP UP STORE</span>
-      <button class="btn-unduh"><i class="fas fa-download"></i> Unduh</button>
+  <!-- Bottom Promo -->
+  <section class="bottom-promo">
+    <div class="bottom-promo-content">
+      <i class="fas fa-gem"></i>
+      <div>
+        <h4>BANYAK PROMO MENARIK!</h4>
+        <p>Top Up Sekarang & Dapatkan Diskon Spesial</p>
+      </div>
+      <button class="btn-promo">Top Up Sekarang →</button>
     </div>
-  </div>
+  </section>
 
   <!-- Bottom Navigation -->
   <nav class="bottom-nav">
@@ -175,12 +195,11 @@
       <span>Akun</span>
     </button>
   </nav>
-
   <!-- Modal Login -->
   <div class="modal" id="modal-login">
     <div class="modal-content">
       <button class="modal-close">×</button>
-      <h2>Masuk ke RUMAH TOP UP STORE</h2>
+      <h2>Masuk ke HOUSE TOP UP STORE</h2>
       <form id="form-login">
         <div class="form-group">
           <label>Nomor WhatsApp / Email</label>
@@ -224,9 +243,7 @@
   <div class="modal" id="modal-product">
     <div class="modal-content modal-large">
       <button class="modal-close">×</button>
-      <div id="product-detail">
-        <!-- Filled by JS -->
-      </div>
+      <div id="product-detail"></div>
     </div>
   </div>
 
@@ -241,9 +258,7 @@
     </div>
   </div>
 
-  <!-- Toast -->
   <div id="toast" class="toast"></div>
-
   <script src="app.js"></script>
 </body>
 </html>

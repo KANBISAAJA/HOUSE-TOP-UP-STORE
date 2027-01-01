@@ -1,5 +1,5 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
-const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62...)
+const WHATSAPP_NUMBER = '6281234567890'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6281234567890)
 const QRIS_IMAGE = 'qris.jpg';           // Nama file QRIS
 
 // ===== Data =====
@@ -273,7 +273,7 @@ function showQRIS() {
   document.getElementById('qris-section').style.display = 'block';
   document.getElementById('btn-order').style.display = 'none';
 
-  // Tombol konfirmasi WA
+  // Tombol konfirmasi → buka WhatsApp
   document.getElementById('btn-sudah-bayar').onclick = () => {
     const orderId = 'INV' + Date.now().toString().slice(-8);
     const productName = currentProduct.name;
@@ -281,7 +281,7 @@ function showQRIS() {
     const price = formatRupiah(selectedDenom.price);
     const idText = userId || '-';
 
-    // Simpan ke riwayat (status menunggu)
+    // Simpan ke riwayat
     const order = {
       id: orderId,
       product: productName,
@@ -297,7 +297,7 @@ function showQRIS() {
 
     // Pesan WhatsApp
     const message = encodeURIComponent(
-      `Halo Admin RUMAH TOP UP STORE 👋\n\n` +
+      `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
       `Saya sudah bayar via QRIS.\n\n` +
       `🧾 Invoice: ${orderId}\n` +
       `🎮 Produk: ${productName}\n` +
@@ -311,23 +311,21 @@ function showQRIS() {
     window.open(waUrl, '_blank');
 
     closeModal('modal-product');
-    showToast('Silakan kirim bukti di WhatsApp');
+    showToast('Silakan kirim pesan di WhatsApp');
   };
 }
 
 // ===== Auth =====
 function updateUserUI() {
-  if (user) {
-    document.getElementById('saldo-cashback').textContent = formatRupiah(user.cashback || 0);
-    document.getElementById('saldo-reseller').textContent = formatRupiah(user.reseller || 0);
-    document.querySelector('.saldo-header').textContent = formatRupiah(user.cashback || 0);
-    document.getElementById('btn-login').innerHTML = `<i class="fas fa-user"></i><span>${user.nama.split(' ')[0]}</span>`;
-  } else {
-    document.getElementById('saldo-cashback').textContent = 'Rp0';
-    document.getElementById('saldo-reseller').textContent = 'Rp0';
-    document.querySelector('.saldo-header').textContent = 'Rp0';
-    document.getElementById('btn-login').innerHTML = `<i class="fas fa-sign-in-alt"></i><span>Masuk</span>`;
-  }
+  const cashback = user ? (user.cashback || 0) : 0;
+  const reseller = user ? (user.reseller || 0) : 0;
+  document.getElementById('saldo-cashback').textContent = formatRupiah(cashback);
+  document.getElementById('saldo-reseller').textContent = formatRupiah(reseller);
+  const headerSaldo = document.getElementById('saldo-header');
+  if (headerSaldo) headerSaldo.textContent = formatRupiah(cashback);
+  document.getElementById('btn-login').innerHTML = user
+    ? `<i class="fas fa-user"></i><span>${user.nama.split(' ')[0]}</span>`
+    : `<i class="fas fa-user"></i><span>Pengguna</span>`;
 }
 
 // ===== Pages =====
@@ -458,7 +456,14 @@ document.addEventListener('DOMContentLoaded', () => {
     history = [];
   }
   updateUserUI();
-  renderGames();
+
+  // Game cards on homepage (static)
+  document.querySelectorAll('.game-section .game-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const game = GAMES.find(g => g.id === card.dataset.id);
+      if (game) openProduct(game, 'game');
+    });
+  });
 
   // Login button
   document.getElementById('btn-login').addEventListener('click', () => {
@@ -576,14 +581,5 @@ document.addEventListener('DOMContentLoaded', () => {
       item.classList.add('active');
       showPage(item.dataset.page);
     });
-  });
-
-  // Close download banner
-  document.querySelector('.close-download').addEventListener('click', () => {
-    document.querySelector('.download-banner').style.display = 'none';
-  });
-
-  document.querySelector('.btn-unduh').addEventListener('click', () => {
-    showToast('Link download akan segera tersedia!');
   });
 });
