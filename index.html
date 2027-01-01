@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RUMAH TOP UP STORE - Top Up Game, E-Wallet, Pulsa Hemat & Instan</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-top">
+      <div class="logo">
+        <span class="logo-icon">▶</span>
+        <span class="logo-text">RUMAH <span>TOP UP</span></span>
+      </div>
+      <div class="header-actions">
+        <span class="saldo-header">Rp0</span>
+        <button class="btn-icon" id="btn-menu"><i class="fas fa-ellipsis-v"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner -->
+  <section class="banner">
+    <div class="banner-content">
+      <h1>Hemat & Instan di RUMAH TOP UP STORE</h1>
+      <div class="banner-phones">
+        <div class="phone-mockup">
+          <div class="phone-screen">
+            <div class="app-header">RUMAH TOP UP</div>
+            <div class="app-grid">
+              <div class="app-item">MLBB</div>
+              <div class="app-item">FF</div>
+              <div class="app-item">PUBG</div>
+              <div class="app-item">Genshin</div>
+            </div>
+          </div>
+        </div>
+        <div class="banner-text">
+          <h2>RUMAH TOP UP STORE</h2>
+          <p>Harga Hemat & Pengiriman Instan!</p>
+          <div class="google-play">GET IT ON<br><strong>Google Play</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Saldo Cards -->
+  <section class="saldo-section">
+    <div class="saldo-card">
+      <i class="fas fa-coins"></i>
+      <div>
+        <div class="saldo-amount" id="saldo-cashback">Rp0</div>
+        <div class="saldo-label">Saldo Cashback</div>
+      </div>
+    </div>
+    <div class="saldo-card">
+      <i class="fas fa-wallet"></i>
+      <div>
+        <div class="saldo-amount" id="saldo-reseller">Rp0</div>
+        <div class="saldo-label">Saldo Reseller</div>
+      </div>
+    </div>
+    <button class="btn-masuk" id="btn-login">
+      <i class="fas fa-sign-in-alt"></i>
+      <span>Masuk</span>
+    </button>
+  </section>
+
+  <!-- Category Menu -->
+  <section class="category-menu">
+    <button class="cat-btn" data-category="ewallet">
+      <div class="cat-icon blue"><i class="fas fa-wallet"></i></div>
+      <span>E-Wallet</span>
+    </button>
+    <button class="cat-btn" data-category="pulsa">
+      <div class="cat-icon cyan"><i class="fas fa-mobile-alt"></i></div>
+      <span>Pulsa</span>
+    </button>
+    <button class="cat-btn" data-category="game">
+      <div class="cat-icon red"><i class="fas fa-gamepad"></i></div>
+      <span>Game</span>
+    </button>
+    <button class="cat-btn" data-category="aplikasi">
+      <div class="cat-icon purple"><i class="fas fa-th-large"></i></div>
+      <span>Aplikasi</span>
+    </button>
+  </section>
+
+  <!-- Promo Text -->
+  <section class="promo-text">
+    <a href="#" class="promo-link">Top Up yang pasti-pasti aja di RUMAH TOP UP STORE</a>
+    <ul>
+      <li><span class="icon">💎</span> <strong>Pasti Hemat</strong> kode promo & diskon setiap hari.</li>
+      <li><span class="icon">🚚</span> <strong>Pasti Instan</strong> proses hanya hitungan detik.</li>
+      <li><span class="icon">✅</span> <strong>Pasti Official</strong> garansi pengembalian uang 100%.</li>
+    </ul>
+  </section>
+
+  <!-- Produk Harian -->
+  <section class="produk-harian">
+    <h3><i class="fas fa-bolt"></i> Produk Harian</h3>
+    <div class="produk-grid">
+      <div class="produk-card" data-category="ewallet">
+        <div class="produk-img ewallet">
+          <div class="logos">
+            <span>DANA</span><span>OVO</span><span>GoPay</span><span>ShopeePay</span>
+          </div>
+          <i class="fas fa-wallet"></i>
+        </div>
+        <div class="produk-info">
+          <h4>E-Wallet</h4>
+          <p>Top Up Saldo E-Wallet</p>
+        </div>
+      </div>
+      <div class="produk-card" data-category="pulsa">
+        <div class="produk-img pulsa">
+          <div class="logos">
+            <span>XL</span><span>Telkomsel</span><span>Indosat</span><span>Tri</span>
+          </div>
+          <i class="fas fa-mobile-alt"></i>
+        </div>
+        <div class="produk-info">
+          <h4>Pulsa</h4>
+          <p>Isi Pulsa All Operator</p>
+        </div>
+      </div>
+      <div class="produk-card" data-category="token">
+        <div class="produk-img token">
+          <i class="fas fa-bolt"></i>
+        </div>
+        <div class="produk-info">
+          <h4>Token PLN</h4>
+          <p>Token Listrik PLN</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Populer -->
+  <section class="game-section" id="game-section">
+    <h3><i class="fas fa-gamepad"></i> Game Populer</h3>
+    <div class="game-grid" id="game-grid">
+      <!-- Filled by JS -->
+    </div>
+  </section>
+
+  <!-- Download Banner -->
+  <div class="download-banner">
+    <button class="close-download">×</button>
+    <div class="download-content">
+      <span>Unduh Aplikasi RUMAH TOP UP STORE</span>
+      <button class="btn-unduh"><i class="fas fa-download"></i> Unduh</button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="beranda">
+      <i class="fas fa-home"></i>
+      <span>Beranda</span>
+    </button>
+    <button class="nav-item" data-page="game">
+      <i class="fas fa-gamepad"></i>
+      <span>Game</span>
+    </button>
+    <button class="nav-item" data-page="riwayat">
+      <i class="fas fa-shopping-cart"></i>
+      <span>Riwayat</span>
+    </button>
+    <button class="nav-item" data-page="akun">
+      <i class="fas fa-user"></i>
+      <span>Akun</span>
+    </button>
+  </nav>
+
+  <!-- Modal Login -->
+  <div class="modal" id="modal-login">
+    <div class="modal-content">
+      <button class="modal-close">×</button>
+      <h2>Masuk ke RUMAH TOP UP STORE</h2>
+      <form id="form-login">
+        <div class="form-group">
+          <label>Nomor WhatsApp / Email</label>
+          <input type="text" id="login-input" placeholder="08xxxxxxxxxx / email@contoh.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="Masukkan password" required />
+        </div>
+        <button type="submit" class="btn-primary">Masuk</button>
+        <p class="form-footer">Belum punya akun? <a href="#" id="link-register">Daftar sekarang</a></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Register -->
+  <div class="modal" id="modal-register">
+    <div class="modal-content">
+      <button class="modal-close">×</button>
+      <h2>Daftar Akun Baru</h2>
+      <form id="form-register">
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="reg-nama" placeholder="Nama lengkap" required />
+        </div>
+        <div class="form-group">
+          <label>Nomor WhatsApp</label>
+          <input type="text" id="reg-wa" placeholder="08xxxxxxxxxx" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-pass" placeholder="Minimal 6 karakter" required />
+        </div>
+        <button type="submit" class="btn-primary">Daftar</button>
+        <p class="form-footer">Sudah punya akun? <a href="#" id="link-login">Masuk</a></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Product / Top Up -->
+  <div class="modal" id="modal-product">
+    <div class="modal-content modal-large">
+      <button class="modal-close">×</button>
+      <div id="product-detail">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Order Success -->
+  <div class="modal" id="modal-success">
+    <div class="modal-content success">
+      <div class="success-icon">✅</div>
+      <h2>Pesanan Berhasil!</h2>
+      <p id="success-msg">Top up sedang diproses...</p>
+      <div class="order-info" id="order-info"></div>
+      <button class="btn-primary" id="btn-close-success">Kembali ke Beranda</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
