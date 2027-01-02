@@ -72,7 +72,47 @@ body {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+}
+
+.header-auth {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-auth-btn {
+  border: 1px solid rgba(255,255,255,0.85);
+  background: transparent;
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header-auth-register {
+  background: #fff;
+  color: #1565c0;
+  border-color: #fff;
+}
+
+.header-auth-name {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 420px) {
+  .saldo-header {
+    display: none;
+  }
+  .logo-text {
+    font-size: 13px;
+  }
 }
 
 .saldo-header {
@@ -628,6 +668,12 @@ body {
   font-size: 18px;
   margin-bottom: 20px;
   text-align: center;
+}
+
+.form-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: -4px 0 12px;
 }
 
 .form-group {
