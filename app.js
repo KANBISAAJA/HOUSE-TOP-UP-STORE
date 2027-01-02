@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102o';           // Nama file QRIS
-const ASSET_V = '20270102o';
+const QRIS_IMAGE = 'qris.jpg?v=20270102p';           // Nama file QRIS
+const ASSET_V = '20270102p';
 const ADMIN_ACCOUNTS = [
   { username: 'kamdan', password: 'admin1' },
   { username: 'gandol', password: 'admin2' },
@@ -1484,32 +1484,24 @@ function openCancelConfirm(orderId) {
 }
 
 function appendAdminAccountControls(container) {
-  if (!container) return;
-  if (adminLoggedIn) {
-    const panelBtn = el('button', 'btn-primary', 'Panel Admin');
-    panelBtn.type = 'button';
-    panelBtn.style.marginTop = '12px';
-    panelBtn.addEventListener('click', () => showAdminPanel());
-    container.appendChild(panelBtn);
+  if (!container || !adminLoggedIn) return;
+  const panelBtn = el('button', 'btn-primary', 'Panel Admin');
+  panelBtn.type = 'button';
+  panelBtn.style.marginTop = '12px';
+  panelBtn.addEventListener('click', () => showAdminPanel());
+  container.appendChild(panelBtn);
 
-    const logoutBtn = el('button', 'admin-entry', 'Keluar Admin');
-    logoutBtn.type = 'button';
-    logoutBtn.addEventListener('click', () => {
-      setAdminSession(false);
-      showToast('Keluar dari mode admin');
-      showPage('akun');
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      const akunNav = document.querySelector('[data-page="akun"]');
-      if (akunNav) akunNav.classList.add('active');
-    });
-    container.appendChild(logoutBtn);
-    return;
-  }
-
-  const loginLink = el('button', 'admin-entry', 'Masuk Admin');
-  loginLink.type = 'button';
-  loginLink.addEventListener('click', () => openModal('modal-admin-login'));
-  container.appendChild(loginLink);
+  const logoutBtn = el('button', 'admin-entry', 'Keluar Admin');
+  logoutBtn.type = 'button';
+  logoutBtn.addEventListener('click', () => {
+    setAdminSession(false);
+    showToast('Keluar dari mode admin');
+    showPage('akun');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const akunNav = document.querySelector('[data-page="akun"]');
+    if (akunNav) akunNav.classList.add('active');
+  });
+  container.appendChild(logoutBtn);
 }
 
 function readAdminForm() {
