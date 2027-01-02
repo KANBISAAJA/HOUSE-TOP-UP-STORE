@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102i';           // Nama file QRIS
-const ASSET_V = '20270102i';
+const QRIS_IMAGE = 'qris.jpg?v=20270102j';           // Nama file QRIS
+const ASSET_V = '20270102j';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -249,17 +249,21 @@ function productIconSrc(product) {
   return product && product.iconSrc ? product.iconSrc : '';
 }
 
-function renderProviderPicker(product) {
+function renderProviderPicker(product, selectedProvider) {
   const wrap = el('div', 'form-group');
   wrap.appendChild(el('label', '', 'Pilih Provider'));
   const hidden = document.createElement('input');
   hidden.type = 'hidden';
   hidden.id = 'provider-select';
-  hidden.value = (product.providers && product.providers[0]) || '';
+  const providers = product.providers || [];
+  const initial = selectedProvider && providers.includes(selectedProvider)
+    ? selectedProvider
+    : (providers[0] || '');
+  hidden.value = initial;
   wrap.appendChild(hidden);
   const chips = el('div', 'provider-chips');
-  (product.providers || []).forEach((name, index) => {
-    const btn = el('button', 'provider-chip' + (index === 0 ? ' selected' : ''));
+  providers.forEach((name) => {
+    const btn = el('button', 'provider-chip' + (name === initial ? ' selected' : ''));
     btn.type = 'button';
     const src = PROVIDER_ICONS[name];
     if (src) {
@@ -723,11 +727,12 @@ function renderSearchPage(container) {
 }
 
 // ===== Open Product Modal =====
-function openProduct(product, type) {
+function openProduct(product, type, options) {
   currentProduct = { ...product, type };
   selectedDenom = null;
   selectedPay = null;
   pendingOrderId = null;
+  const selectedProvider = options && options.provider ? String(options.provider) : '';
 
   const isGame = type === 'game';  const needsProvider = type === 'ewallet' || type === 'pulsa';
   const needsId = type === 'game' || type === 'ewallet' || type === 'pulsa';
@@ -814,7 +819,7 @@ function openProduct(product, type) {
   if (productIconEl) fillAppIcon(productIconEl, productIconSrc(product), product.name, product.icon || '🎮');
   const providerSlot = document.getElementById('provider-picker-slot');
   if (providerSlot && needsProvider && product.providers) {
-    providerSlot.replaceWith(renderProviderPicker(product));
+    providerSlot.replaceWith(renderProviderPicker(product, selectedProvider));
   }
   openModal('modal-product');
 
@@ -1386,6 +1391,7 @@ function showAdminPanel() {
   const existingPage = document.getElementById('dynamic-page');
   if (existingPage) existingPage.remove();
   mainSections.forEach(s => s.classList.add('hidden'));
+  setHeaderBackVisible(false);
 
   const container = document.createElement('div');
   container.id = 'dynamic-page';
@@ -1894,6 +1900,98 @@ function openProductFromQuery() {
   if (found) openProduct(found.product, found.type);
 }
 
+function setHeaderBackVisible(visible) {
+  const btn = document.getElementById('btn-header-back');
+  if (btn) btn.classList.toggle('hidden', !visible);
+}
+
+function currentEwalletRoute() {
+  const hash = String(window.location.hash || '').replace(/^#/, '').toLowerCase();
+  const pageParam = String(new URLSearchParams(window.location.search).get('page') || '').toLowerCase();
+  return hash === 'ewallet' || pageParam === 'ewallet';
+}
+
+function ewalletRouteUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('page');
+  url.hash = 'ewallet';
+  return url.pathname + url.search + url.hash;
+}
+
+function clearEwalletRoute() {
+  if (!currentEwalletRoute() && !(window.history.state && window.history.state.page === 'ewallet')) return;
+  const url = new URL(window.location.href);
+  url.searchParams.delete('page');
+  url.hash = '';
+  window.history.replaceState({}, '', url.pathname + url.search);
+}
+
+function navigateToEwalletPage() {
+  if (!currentEwalletRoute()) {
+    window.history.pushState({ page: 'ewallet' }, '', ewalletRouteUrl());
+  }
+  showPage('ewallet');
+}
+
+function goBackFromEwalletPage() {
+  if (window.history.state && window.history.state.page === 'ewallet') {
+    window.history.back();
+    return;
+  }
+  clearEwalletRoute();
+  showPage('beranda');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const homeNav = document.querySelector('[data-page="beranda"]');
+  if (homeNav) homeNav.classList.add('active');
+}
+
+function renderEwalletPage(container) {
+  container.replaceChildren();
+  const title = el('h3', 'ewallet-page-title');
+  const titleIcon = document.createElement('i');
+  titleIcon.className = 'fas fa-wallet';
+  title.appendChild(titleIcon);
+  title.appendChild(document.createTextNode(' E-Wallet'));
+  container.appendChild(title);
+  container.appendChild(el('p', 'ewallet-page-sub', 'Pilih e-wallet untuk top up saldo'));
+
+  const list = el('div', 'ewallet-provider-list');
+  (EWALLET.providers || []).forEach(name => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'ewallet-provider-row';
+    row.dataset.provider = name;
+
+    const icon = el('div', 'ewallet-provider-icon');
+    fillAppIcon(icon, PROVIDER_ICONS[name] || '', name, name.charAt(0));
+
+    const info = el('div', 'ewallet-provider-info');
+    info.appendChild(el('h4', '', name));
+    info.appendChild(el('p', '', 'Top Up Saldo ' + name));
+
+    const arrow = document.createElement('i');
+    arrow.className = 'fas fa-chevron-right';
+
+    row.appendChild(icon);
+    row.appendChild(info);
+    row.appendChild(arrow);
+    row.addEventListener('click', () => openProduct(EWALLET, 'ewallet', { provider: name }));
+    list.appendChild(row);
+  });
+  container.appendChild(list);
+}
+
+function applyRouteFromLocation() {
+  if (currentEwalletRoute()) {
+    showPage('ewallet');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const homeNav = document.querySelector('[data-page="beranda"]');
+    if (homeNav) homeNav.classList.add('active');
+    return true;
+  }
+  return false;
+}
+
 function showPage(page) {
   // Hide main content sections for non-home
   const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo');
@@ -1903,16 +2001,21 @@ function showPage(page) {
 
   if (page === 'beranda') {
     mainSections.forEach(s => s.classList.remove('hidden'));
+    setHeaderBackVisible(false);
     return;
   }
 
   mainSections.forEach(s => s.classList.add('hidden'));
+  setHeaderBackVisible(page === 'ewallet');
 
   const container = document.createElement('div');
   container.id = 'dynamic-page';
   container.className = 'page-content active';
 
-  if (page === 'cari') {
+  if (page === 'ewallet') {
+    document.querySelector('.header').after(container);
+    renderEwalletPage(container);
+  } else if (page === 'cari') {
     document.querySelector('.header').after(container);
     renderSearchPage(container);
   } else if (page === 'riwayat') {
@@ -2120,7 +2223,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.cat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const cat = btn.dataset.category;
-      if (cat === 'ewallet') openProduct(EWALLET, 'ewallet');
+      if (cat === 'ewallet') navigateToEwalletPage();
       else if (cat === 'pulsa') openProduct(PULSA, 'pulsa');
       else if (cat === 'jual-beli-akun') {
         showToast('Coming Soon: fitur Jual Beli Akun segera hadir');
@@ -2132,9 +2235,29 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.produk-card').forEach(card => {
     card.addEventListener('click', () => {
       const cat = card.dataset.category;
-      if (cat === 'ewallet') openProduct(EWALLET, 'ewallet');
+      if (cat === 'ewallet') navigateToEwalletPage();
       else if (cat === 'pulsa') openProduct(PULSA, 'pulsa');
     });
+  });
+
+  const headerBackBtn = document.getElementById('btn-header-back');
+  if (headerBackBtn) {
+    headerBackBtn.addEventListener('click', () => goBackFromEwalletPage());
+  }
+
+  window.addEventListener('popstate', () => {
+    closeAllModals();
+    if (currentEwalletRoute()) {
+      showPage('ewallet');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const homeNav = document.querySelector('[data-page="beranda"]');
+      if (homeNav) homeNav.classList.add('active');
+      return;
+    }
+    showPage('beranda');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const homeNav = document.querySelector('[data-page="beranda"]');
+    if (homeNav) homeNav.classList.add('active');
   });
 
   // Bottom nav
@@ -2142,6 +2265,7 @@ document.addEventListener('DOMContentLoaded', () => {
     item.addEventListener('click', () => {
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       item.classList.add('active');
+      if (item.dataset.page !== 'ewallet') clearEwalletRoute();
       showPage(item.dataset.page);
     });
   });
@@ -2160,6 +2284,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (adminLoggedIn) showAdminPanel();
     else openModal('modal-admin-login');
   } else if (!handledStatusLink) {
+    applyRouteFromLocation();
     openProductFromQuery();
   }
 });

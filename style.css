@@ -90,6 +90,14 @@ body {
   padding: 4px;
 }
 
+.header-top .logo {
+  margin-right: auto;
+}
+
+#btn-header-back {
+  margin-right: 4px;
+}
+
 /* Banner */
 .banner {
   background: linear-gradient(135deg, #1565c0, #1e88e5, #42a5f5);
@@ -1874,6 +1882,72 @@ body {
 .search-result-info p {
   font-size: 12px;
   color: var(--text-light);
+}
+
+/* E-Wallet provider page */
+.ewallet-page-title {
+  font-size: 18px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ewallet-page-sub {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-bottom: 16px;
+}
+
+.ewallet-provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ewallet-provider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+}
+
+.ewallet-provider-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #e3f2fd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ewallet-provider-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ewallet-provider-info h4 {
+  font-size: 16px;
+  margin-bottom: 2px;
+}
+
+.ewallet-provider-info p {
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.ewallet-provider-row > i {
+  color: #94a3b8;
+  font-size: 12px;
 }
 
 .search-result > i {
