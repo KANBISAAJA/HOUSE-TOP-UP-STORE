@@ -694,7 +694,63 @@ body {
   align-items: center;
   gap: 12px;
   margin-bottom: 20px;
+  padding-right: 28px;
 }
+
+.product-share-btn {
+  margin-left: auto;
+  background: #e3f2fd;
+  color: var(--primary);
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+#modal-share {
+  z-index: 230;
+}
+
+.share-sheet-text {
+  font-size: 13px;
+  color: var(--text-light);
+  text-align: center;
+  margin: -8px 0 16px;
+  word-break: break-word;
+}
+
+.share-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.share-option i {
+  font-size: 18px;
+}
+
+#share-wa i { color: #16a34a; }
+#share-fb i { color: #1877f2; }
+#share-tg i { color: #229ed9; }
+#share-x i { color: #111; }
 
 .product-icon {
   width: 56px;
@@ -1726,6 +1782,78 @@ body {
 
 #modal-admin-login {
   z-index: 230;
+}
+
+.admin-local-note {
+  font-size: 12px;
+  color: var(--text-light);
+  margin: -4px 0 12px;
+}
+
+.admin-panel-card textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.admin-panel-card textarea:focus,
+.admin-panel-card input:focus,
+#admin-task-search:focus {
+  border-color: var(--primary);
+}
+
+#admin-task-search {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 12px;
+}
+
+.admin-task-card {
+  margin-top: 12px;
+}
+
+.admin-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-task-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.admin-task-item.highlighted {
+  border-color: var(--primary);
+  background: #e3f2fd;
+  box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.15);
+}
+
+.admin-task-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.admin-task-empty {
+  padding: 20px 8px;
+}
+
+.missing-order-card {
+  cursor: default;
 }
 
 .search-result-info {

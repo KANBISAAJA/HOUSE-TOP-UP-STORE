@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg';           // Nama file QRIS
-const ASSET_V = '20270102f';
+const QRIS_IMAGE = 'qris.jpg?v=20270102g';           // Nama file QRIS
+const ASSET_V = '20270102g';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -133,9 +133,21 @@ let generatedStatusLink = '';
 let generatedStatusInvoice = '';
 let generatedStatusKind = '';
 let generatedCustomerWa = '';
+let generatedStatusGameId = '';
+let generatedStatusNominal = '';
+let adminTasks = [];
+let adminTaskTab = 'belum';
+let adminTaskQuery = '';
+let highlightedAdminTask = '';
+let pendingMissingOrderInfo = null;
 
 const ORDER_STATUSES = ['Belum Dibayar', 'Diproses', 'Selesai', 'Dibatalkan'];
 const HISTORY_KEY = 'rumah_topup_history';
+const ADMIN_TASKS_KEY = 'rumah_topup_admin_tasks';
+const ORDER_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const STORE_SHARE_URL = 'https://kanbisaaja.github.io/HOUSE-TOP-UP-STORE/';
+const STORE_SHARE_TEXT = 'Top up game, pulsa, e-wallet & token PLN murah di HOUSE TOP UP STORE';
+let pendingShare = { title: 'HOUSE TOP UP STORE', text: STORE_SHARE_TEXT, url: STORE_SHARE_URL };
 
 // ===== Helpers =====
 function formatRupiah(n) {
@@ -196,9 +208,41 @@ function siteBaseUrl() {
   return window.location.origin + window.location.pathname;
 }
 
-function buildStatusLink(invoice, status) {
+function normalizeOrderCode(value) {
+  return String(value || '').trim().toUpperCase();
+}
+
+function isAcceptedOrderCode(value) {
+  const code = normalizeOrderCode(value);
+  return /^HT-[A-Z0-9]{5}$/.test(code) || /^HTU-\d{8}-[A-Z0-9]{4}$/.test(code);
+}
+
+function buildStatusLink(invoice, status, extra) {
   const token = simpleStatusHash(invoice, status);
-  return siteBaseUrl() + '?order=' + encodeURIComponent(invoice) + '&status=' + encodeURIComponent(status) + '&t=' + encodeURIComponent(token);
+  let url = siteBaseUrl() + '?order=' + encodeURIComponent(invoice) + '&status=' + encodeURIComponent(status) + '&t=' + encodeURIComponent(token);
+  if (extra && extra.gameId) url += '&uid=' + encodeURIComponent(extra.gameId);
+  if (extra && extra.nominal) url += '&nominal=' + encodeURIComponent(extra.nominal);
+  return url;
+}
+
+function looksLikePhone(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length >= 8 && !String(value || '').includes('@');
+}
+
+function normalizeWaNumber(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return '62' + digits.slice(1);
+  return digits;
+}
+
+function formatNominalInput(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const digits = raw.replace(/[^\d]/g, '');
+  if (!digits) return raw;
+  return formatRupiah(Number(digits));
 }
 
 function fillAppIcon(container, src, alt, fallback) {
@@ -255,18 +299,15 @@ function saveHistory() {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
 }
 
-function pad2(n) {
-  return String(n).padStart(2, '0');
-}
-
 function generateOrderId() {
-  const now = new Date();
-  const ymd = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
   let id = '';
   do {
-    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
-    id = `HTU-${ymd}-${suffix}`;
-  } while (history.some(order => order.id === id));
+    let suffix = '';
+    for (let i = 0; i < 5; i++) {
+      suffix += ORDER_CODE_ALPHABET[Math.floor(Math.random() * ORDER_CODE_ALPHABET.length)];
+    }
+    id = 'HT-' + suffix;
+  } while (history.some(order => normalizeOrderCode(order.id) === id));
   return id;
 }
 
@@ -301,6 +342,7 @@ function normalizeOrder(raw) {
     price: Number(raw.price) || 0,
     cashback: Number(raw.cashback) || 0,
     buyer: raw.buyer === 'Member' || raw.buyerType === 'Member' ? 'Member' : 'Tamu',
+    memberWa: raw.memberWa ? String(raw.memberWa) : '',
     createdAt: raw.createdAt || raw.date || new Date().toISOString(),
     status,
     payment: raw.payment ? String(raw.payment) : 'QRIS',
@@ -308,7 +350,8 @@ function normalizeOrder(raw) {
 }
 
 function findOrder(id) {
-  return history.find(order => order.id === id) || null;
+  const code = normalizeOrderCode(id);
+  return history.find(order => normalizeOrderCode(order.id) === code) || null;
 }
 
 function countByStatus(status) {
@@ -325,27 +368,115 @@ function openWhatsApp(message) {
 
 function paidWhatsAppMessage(order) {
   const cashbackLine = order.buyer === 'Member'
-    ? `🎁 Cashback: ${formatRupiah(order.cashback || 0)}\n`
+    ? `Cashback: ${formatRupiah(order.cashback || 0)}\n`
     : '';
   return (
-    `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
+    `Halo Admin HOUSE TOP UP STORE\n\n` +
     `Saya sudah bayar via QRIS.\n\n` +
-    `🧾 Invoice: ${order.id}\n` +
-    `🎮 Produk: ${order.product}\n` +
-    `💎 Nominal: ${order.denom}\n` +
-    `💰 Total: ${formatRupiah(order.price)}\n` +
-    `🆔 ID / No: ${order.userId}\n` +
-    `👤 Pembeli: ${order.buyer}\n` +
+    `Kode Pesanan: ${order.id}\n` +
+    `Produk: ${order.product}\n` +
+    `Nominal: ${order.denom}\n` +
+    `Total: ${formatRupiah(order.price)}\n` +
+    `ID Game: ${order.userId}\n` +
+    `Pembeli: ${order.buyer}\n` +
+    (order.buyer === 'Member' && order.memberWa ? `WA Member: ${order.memberWa}\n` : '') +
     cashbackLine +
     `\nMohon diproses. Terima kasih!`
   );
+}
+
+function parseWhatsAppOrderMessage(text) {
+  const result = { code: '', gameId: '', nominal: '', wa: '' };
+  const lines = String(text || '').split(/\r?\n/);
+
+  const readLabel = (labels) => {
+    for (const line of lines) {
+      const stripped = line.replace(/^[^A-Za-z0-9]+/, '').trim();
+      for (const label of labels) {
+        const re = new RegExp('^' + label + '\\s*:\\s*(.+)$', 'i');
+        const match = stripped.match(re);
+        if (match) return match[1].trim();
+      }
+    }
+    return '';
+  };
+
+  result.code = normalizeOrderCode(readLabel(['Kode Pesanan', 'No\\. Pesanan', 'No\\. Invoice', 'Invoice']));
+  result.gameId = readLabel(['ID Game', 'ID / No', 'User ID / Player ID', 'User ID']);
+  const total = readLabel(['Total Bayar', 'Total', 'Nominal Harga', 'Harga']);
+  const nominal = readLabel(['Nominal']);
+  result.nominal = total || nominal;
+  result.wa = readLabel(['WA Member', 'WhatsApp Member']);
+  return result;
+}
+
+function loadAdminTasks() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(ADMIN_TASKS_KEY) || '[]');
+    adminTasks = Array.isArray(stored) ? stored.map(normalizeAdminTask).filter(Boolean) : [];
+  } catch (e) {
+    adminTasks = [];
+  }
+}
+
+function saveAdminTasks() {
+  localStorage.setItem(ADMIN_TASKS_KEY, JSON.stringify(adminTasks));
+}
+
+function normalizeAdminTask(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const code = normalizeOrderCode(raw.code);
+  if (!code) return null;
+  let status = raw.status;
+  if (status !== 'selesai' && status !== 'dibatalkan') status = 'belum';
+  return {
+    code,
+    gameId: raw.gameId ? String(raw.gameId) : '',
+    nominal: raw.nominal ? String(raw.nominal) : '',
+    wa: raw.wa ? String(raw.wa) : '',
+    status,
+    createdAt: raw.createdAt || new Date().toISOString(),
+    updatedAt: raw.updatedAt || raw.createdAt || new Date().toISOString(),
+  };
+}
+
+function findAdminTask(code) {
+  const normalized = normalizeOrderCode(code);
+  return adminTasks.find(task => task.code === normalized) || null;
+}
+
+function upsertAdminTask(fields, status) {
+  const code = normalizeOrderCode(fields.code);
+  const now = new Date().toISOString();
+  const existing = findAdminTask(code);
+  if (existing) {
+    existing.gameId = fields.gameId != null ? String(fields.gameId) : existing.gameId;
+    existing.nominal = fields.nominal != null ? String(fields.nominal) : existing.nominal;
+    existing.wa = fields.wa != null ? String(fields.wa) : existing.wa;
+    if (status) existing.status = status;
+    existing.updatedAt = now;
+    saveAdminTasks();
+    return existing;
+  }
+  const task = {
+    code,
+    gameId: fields.gameId ? String(fields.gameId) : '',
+    nominal: fields.nominal ? String(fields.nominal) : '',
+    wa: fields.wa ? String(fields.wa) : '',
+    status: status || 'belum',
+    createdAt: now,
+    updatedAt: now,
+  };
+  adminTasks.unshift(task);
+  saveAdminTasks();
+  return task;
 }
 
 function askAdminWhatsAppMessage(order) {
   return (
     `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
     `Saya ingin menanyakan pesanan berikut.\n\n` +
-    `🧾 Invoice: ${order.id}\n` +
+    `🧾 Kode Pesanan: ${order.id}\n` +
     `🎮 Produk: ${order.product}\n` +
     `💎 Nominal: ${order.denom}\n` +
     `💰 Total: ${formatRupiah(order.price)}\n` +
@@ -359,7 +490,7 @@ function cancelWhatsAppMessage(order) {
   return (
     `Halo Admin HOUSE TOP UP STORE 👋\n\n` +
     `Saya ingin membatalkan pesanan berikut.\n\n` +
-    `🧾 Invoice: ${order.id}\n` +
+    `🧾 Kode Pesanan: ${order.id}\n` +
     `🎮 Produk: ${order.product}\n` +
     `💎 Nominal: ${order.denom}\n` +
     `💰 Total: ${formatRupiah(order.price)}\n` +
@@ -376,7 +507,7 @@ function refreshRiwayatIfVisible() {
   }
 }
 
-function createOrderFromCheckout(userId) {
+function createOrderFromCheckout(userId, memberWa) {
   const providerEl = document.getElementById('provider-select');
   const order = {
     id: generateOrderId(),
@@ -390,6 +521,7 @@ function createOrderFromCheckout(userId) {
     price: selectedDenom.price,
     cashback: isMember() ? (user.cashback || 0) : 0,
     buyer: isMember() ? 'Member' : 'Tamu',
+    memberWa: isMember() ? String(memberWa || '') : '',
     createdAt: new Date().toISOString(),
     status: 'Belum Dibayar',
     payment: 'QRIS',
@@ -590,6 +722,9 @@ function openProduct(product, type) {
         <h3>${product.name}</h3>
         <p>${isGame ? 'Top Up Diamonds / UC / Points' : type === 'token' ? 'Token Listrik PLN' : 'Top Up Saldo'}</p>
       </div>
+      <button type="button" class="product-share-btn" id="btn-share-product" aria-label="Bagikan produk" title="Bagikan">
+        <i class="fas fa-share-alt"></i>
+      </button>
     </div>
   `;
 
@@ -638,6 +773,11 @@ function openProduct(product, type) {
       <button type="button" class="btn-hint-login" id="btn-login-checkout">Masuk</button>
     </div>
 
+    <div class="input-id" id="member-wa-wrap" style="display:none">
+      <label>Nomor WhatsApp Member</label>
+      <input type="tel" id="member-wa-input" placeholder="08xxxxxxxxxx" />
+    </div>
+
     <div id="qris-section" style="display:none; text-align:center; margin-top:16px;">
       <h4 style="margin-bottom:10px;">Scan QRIS untuk Bayar</h4>
       <p id="qris-order-id"></p>
@@ -674,6 +814,11 @@ function openProduct(product, type) {
 
   document.getElementById('btn-order').addEventListener('click', showQRIS);
 
+  const shareProductBtn = document.getElementById('btn-share-product');
+  if (shareProductBtn) {
+    shareProductBtn.addEventListener('click', () => shareProduct(product));
+  }
+
   const loginCheckoutBtn = document.getElementById('btn-login-checkout');
   if (loginCheckoutBtn) {
     loginCheckoutBtn.addEventListener('click', () => openModal('modal-login'));
@@ -689,6 +834,12 @@ function isMember() {
 function refreshCheckoutMembership() {
   const hint = document.getElementById('member-hint');
   if (hint) hint.style.display = isMember() ? 'none' : 'flex';
+  const waWrap = document.getElementById('member-wa-wrap');
+  const waInput = document.getElementById('member-wa-input');
+  if (waWrap) waWrap.style.display = isMember() ? 'block' : 'none';
+  if (waInput && isMember() && !waInput.value && user && looksLikePhone(user.wa)) {
+    waInput.value = user.wa;
+  }
   if (selectedDenom) updateSummary();
 }
 
@@ -743,16 +894,28 @@ function showQRIS() {
     return;
   }
 
-  const order = createOrderFromCheckout(userId);
+  let memberWa = '';
+  if (isMember()) {
+    const waInput = document.getElementById('member-wa-input');
+    memberWa = waInput ? waInput.value.trim() : '';
+    if (memberWa && user) {
+      user.wa = memberWa;
+      localStorage.setItem('rumah_topup_user', JSON.stringify(user));
+    }
+  }
+
+  const order = createOrderFromCheckout(userId, memberWa);
   pendingOrderId = order.id;
 
   document.getElementById('qris-section').style.display = 'block';
   document.getElementById('btn-order').style.display = 'none';
   const orderIdEl = document.getElementById('qris-order-id');
-  if (orderIdEl) orderIdEl.textContent = 'No. Pesanan: ' + order.id;
+  if (orderIdEl) orderIdEl.textContent = 'Kode Pesanan: ' + order.id;
 
   const memberHint = document.getElementById('member-hint');
   if (memberHint) memberHint.style.display = 'none';
+  const memberWaWrap = document.getElementById('member-wa-wrap');
+  if (memberWaWrap) memberWaWrap.style.display = 'none';
 
   bindPaidButton(order.id);
 }
@@ -789,11 +952,21 @@ function openOrderPayment(order) {
   headerText.appendChild(el('p', '', 'Lanjutkan pembayaran QRIS'));
   header.appendChild(icon);
   header.appendChild(headerText);
+  const shareBtn = el('button', 'product-share-btn');
+  shareBtn.type = 'button';
+  shareBtn.id = 'btn-share-product';
+  shareBtn.setAttribute('aria-label', 'Bagikan produk');
+  shareBtn.title = 'Bagikan';
+  const shareIcon = document.createElement('i');
+  shareIcon.className = 'fas fa-share-alt';
+  shareBtn.appendChild(shareIcon);
+  shareBtn.addEventListener('click', () => shareProduct(currentProduct));
+  header.appendChild(shareBtn);
   detail.appendChild(header);
 
   const summary = el('div', 'order-summary');
   const rows = [
-    ['No. Pesanan', order.id],
+    ['Kode Pesanan', order.id],
     ['Produk', order.product],
     ['Nominal', order.denom],
     ['ID / No', order.userId],
@@ -801,6 +974,7 @@ function openOrderPayment(order) {
     ['Total Bayar', formatRupiah(order.price)],
   ];
   if (order.provider) rows.splice(3, 0, ['Provider', order.provider]);
+  if (order.buyer === 'Member' && order.memberWa) rows.splice(rows.length - 1, 0, ['WA Member', order.memberWa]);
   if (order.buyer === 'Member') rows.splice(rows.length - 1, 0, ['Cashback', formatRupiah(order.cashback || 0)]);
   rows.forEach(([label, value]) => {
     const row = el('div', 'row' + (label === 'Total Bayar' ? ' total' : ''));
@@ -815,7 +989,7 @@ function openOrderPayment(order) {
   qris.style.textAlign = 'center';
   qris.style.marginTop = '16px';
   qris.appendChild(el('h4', '', 'Scan QRIS untuk Bayar'));
-  const orderIdNote = el('p', '', 'No. Pesanan: ' + order.id);
+  const orderIdNote = el('p', '', 'Kode Pesanan: ' + order.id);
   orderIdNote.id = 'qris-order-id';
   qris.appendChild(orderIdNote);
   const img = document.createElement('img');
@@ -915,6 +1089,7 @@ function renderOrderCard(order) {
   top.appendChild(el('span', 'status-chip ' + statusClass(order.status), order.status));
   card.appendChild(top);
 
+  card.appendChild(el('div', 'order-card-meta', 'Kode Pesanan: ' + order.id));
   card.appendChild(el('div', 'order-card-meta', 'Nominal: ' + order.denom));
   card.appendChild(el('div', 'order-card-meta', 'ID: ' + order.userId));
   card.appendChild(el('div', 'order-card-meta', formatOrderDate(order.createdAt)));
@@ -970,6 +1145,17 @@ function renderRiwayatPage(container) {
   });
   container.appendChild(tabs);
 
+  if (pendingMissingOrderInfo) {
+    const info = pendingMissingOrderInfo;
+    const notice = el('div', 'order-card missing-order-card');
+    notice.appendChild(el('div', 'order-card-name', 'Pesanan tidak ada di perangkat ini'));
+    notice.appendChild(el('div', 'order-card-meta', 'Kode Pesanan: ' + info.code));
+    if (info.gameId) notice.appendChild(el('div', 'order-card-meta', 'ID Game: ' + info.gameId));
+    if (info.nominal) notice.appendChild(el('div', 'order-card-meta', 'Nominal Harga: ' + info.nominal));
+    notice.appendChild(el('div', 'order-note', 'Buka link ini di HP yang dipakai saat memesan untuk memperbarui status.'));
+    container.appendChild(notice);
+  }
+
   const orders = history.filter(order => order.status === currentHistoryTab);
   if (orders.length === 0) {
     const empty = el('div', 'empty-state');
@@ -1005,13 +1191,14 @@ function openOrderDetail(orderId) {
   body.appendChild(chipWrap);
 
   const list = el('div', 'order-detail-list');
-  addDetailRow(list, 'No. Pesanan', order.id);
+  addDetailRow(list, 'Kode Pesanan', order.id);
   addDetailRow(list, 'Produk', order.product);
   if (order.provider) addDetailRow(list, 'Provider', order.provider);
   addDetailRow(list, 'Nominal', order.denom);
   addDetailRow(list, 'ID / No', order.userId);
   addDetailRow(list, 'Harga', formatRupiah(order.price));
   addDetailRow(list, 'Pembeli', order.buyer);
+  if (order.buyer === 'Member' && order.memberWa) addDetailRow(list, 'WA Member', order.memberWa);
   if (order.buyer === 'Member') addDetailRow(list, 'Cashback', formatRupiah(order.cashback || 0));
   addDetailRow(list, 'Waktu', formatOrderDate(order.createdAt));
   addDetailRow(list, 'Pembayaran', order.payment || 'QRIS');
@@ -1117,6 +1304,58 @@ function appendAdminAccountControls(container) {
   container.appendChild(loginLink);
 }
 
+function readAdminForm() {
+  return {
+    code: normalizeOrderCode(document.getElementById('admin-invoice') && document.getElementById('admin-invoice').value),
+    gameId: (document.getElementById('admin-game-id') && document.getElementById('admin-game-id').value.trim()) || '',
+    nominal: (document.getElementById('admin-nominal') && document.getElementById('admin-nominal').value.trim()) || '',
+    wa: (document.getElementById('admin-customer-wa') && document.getElementById('admin-customer-wa').value.trim()) || '',
+  };
+}
+
+function fillAdminForm(fields) {
+  const codeInput = document.getElementById('admin-invoice');
+  const gameInput = document.getElementById('admin-game-id');
+  const nominalInput = document.getElementById('admin-nominal');
+  const waInput = document.getElementById('admin-customer-wa');
+  if (codeInput && fields.code != null) codeInput.value = fields.code;
+  if (gameInput && fields.gameId != null) gameInput.value = fields.gameId;
+  if (nominalInput && fields.nominal != null) nominalInput.value = fields.nominal;
+  if (waInput && fields.wa != null) waInput.value = fields.wa;
+}
+
+function adminFormIsComplete(fields) {
+  if (!fields.code) {
+    showToast('Isi kode pesanan terlebih dahulu');
+    return false;
+  }
+  if (!isAcceptedOrderCode(fields.code)) {
+    showToast('Kode pesanan tidak valid');
+    return false;
+  }
+  if (!fields.gameId) {
+    showToast('Isi ID Game terlebih dahulu');
+    return false;
+  }
+  if (!fields.nominal) {
+    showToast('Isi nominal harga terlebih dahulu');
+    return false;
+  }
+  return true;
+}
+
+function generateAdminStatusLink(fields, status) {
+  generatedStatusInvoice = fields.code;
+  generatedStatusKind = status;
+  generatedCustomerWa = fields.wa;
+  generatedStatusGameId = fields.gameId;
+  generatedStatusNominal = formatNominalInput(fields.nominal) || fields.nominal;
+  generatedStatusLink = buildStatusLink(fields.code, status, {
+    gameId: generatedStatusGameId,
+    nominal: generatedStatusNominal,
+  });
+}
+
 function showAdminPanel() {
   if (!adminLoggedIn) {
     openModal('modal-admin-login');
@@ -1135,19 +1374,53 @@ function showAdminPanel() {
 
   const card = el('div', 'admin-panel-card');
   card.appendChild(el('h3', '', 'Panel Admin'));
+  card.appendChild(el('p', 'admin-local-note', 'Daftar ini tersimpan di perangkat ini saja.'));
+
+  const pasteGroup = el('div', 'form-group');
+  pasteGroup.appendChild(el('label', '', 'Tempel Pesan WhatsApp'));
+  const pasteInput = document.createElement('textarea');
+  pasteInput.id = 'admin-wa-paste';
+  pasteInput.rows = 5;
+  pasteInput.placeholder = 'Tempel pesan Konfirmasi dari pembeli';
+  pasteGroup.appendChild(pasteInput);
+  const autofillBtn = el('button', 'btn-secondary', 'Isi Otomatis');
+  autofillBtn.type = 'button';
+  autofillBtn.id = 'btn-admin-autofill';
+  pasteGroup.appendChild(autofillBtn);
+  card.appendChild(pasteGroup);
 
   const invoiceGroup = el('div', 'form-group');
-  invoiceGroup.appendChild(el('label', '', 'Nomor Invoice'));
+  invoiceGroup.appendChild(el('label', '', 'Kode Pesanan'));
   const invoiceInput = document.createElement('input');
   invoiceInput.type = 'text';
   invoiceInput.id = 'admin-invoice';
-  invoiceInput.placeholder = 'HTU-20270102-XXXX';
+  invoiceInput.placeholder = 'HT-7K2QX';
   invoiceInput.autocomplete = 'off';
   invoiceGroup.appendChild(invoiceInput);
   card.appendChild(invoiceGroup);
 
+  const gameGroup = el('div', 'form-group');
+  gameGroup.appendChild(el('label', '', 'ID Game'));
+  const gameInput = document.createElement('input');
+  gameInput.type = 'text';
+  gameInput.id = 'admin-game-id';
+  gameInput.placeholder = 'ID yang diisi pembeli';
+  gameInput.autocomplete = 'off';
+  gameGroup.appendChild(gameInput);
+  card.appendChild(gameGroup);
+
+  const nominalGroup = el('div', 'form-group');
+  nominalGroup.appendChild(el('label', '', 'Nominal Harga'));
+  const nominalInput = document.createElement('input');
+  nominalInput.type = 'text';
+  nominalInput.id = 'admin-nominal';
+  nominalInput.placeholder = 'Rp20.000';
+  nominalInput.autocomplete = 'off';
+  nominalGroup.appendChild(nominalInput);
+  card.appendChild(nominalGroup);
+
   const waGroup = el('div', 'form-group');
-  waGroup.appendChild(el('label', '', 'WhatsApp Customer (opsional)'));
+  waGroup.appendChild(el('label', '', 'WA Customer (khusus member)'));
   const waInput = document.createElement('input');
   waInput.type = 'text';
   waInput.id = 'admin-customer-wa';
@@ -1157,10 +1430,13 @@ function showAdminPanel() {
   card.appendChild(waGroup);
 
   const actions = el('div', 'admin-actions');
+  const saveBtn = el('button', 'btn-secondary', 'Simpan ke Daftar');
+  saveBtn.type = 'button';
   const doneBtn = el('button', 'btn-primary', 'Tandai Selesai');
   doneBtn.type = 'button';
   const cancelBtn = el('button', 'btn-danger-outline', 'Batalkan');
   cancelBtn.type = 'button';
+  actions.appendChild(saveBtn);
   actions.appendChild(doneBtn);
   actions.appendChild(cancelBtn);
   card.appendChild(actions);
@@ -1169,6 +1445,32 @@ function showAdminPanel() {
   result.id = 'admin-link-result';
   card.appendChild(result);
   container.appendChild(card);
+
+  const listCard = el('div', 'admin-panel-card admin-task-card');
+  listCard.appendChild(el('h3', '', 'Daftar Pesanan'));
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.id = 'admin-task-search';
+  search.placeholder = 'Cari kode atau ID game';
+  search.value = adminTaskQuery;
+  search.autocomplete = 'off';
+  listCard.appendChild(search);
+
+  const tabs = el('div', 'riwayat-tabs admin-task-tabs');
+  const belumTab = el('button', 'riwayat-tab' + (adminTaskTab === 'belum' ? ' active' : ''));
+  belumTab.type = 'button';
+  belumTab.dataset.tab = 'belum';
+  const selesaiTab = el('button', 'riwayat-tab' + (adminTaskTab === 'selesai' ? ' active' : ''));
+  selesaiTab.type = 'button';
+  selesaiTab.dataset.tab = 'selesai';
+  tabs.appendChild(belumTab);
+  tabs.appendChild(selesaiTab);
+  listCard.appendChild(tabs);
+
+  const list = el('div', 'admin-task-list');
+  list.id = 'admin-task-list';
+  listCard.appendChild(list);
+  container.appendChild(listCard);
 
   const logoutBtn = el('button', 'admin-entry', 'Keluar Admin');
   logoutBtn.type = 'button';
@@ -1182,23 +1484,171 @@ function showAdminPanel() {
   });
   container.appendChild(logoutBtn);
 
-  const generate = (status) => {
-    const invoice = invoiceInput.value.trim();
-    if (!invoice) {
-      showToast('Isi nomor invoice terlebih dahulu');
+  const refreshList = () => renderAdminTaskList(list, belumTab, selesaiTab, result);
+
+  const applyExistingTask = () => {
+    const code = normalizeOrderCode(invoiceInput.value);
+    const existing = findAdminTask(code);
+    highlightedAdminTask = existing ? existing.code : '';
+    if (existing) {
+      gameInput.value = existing.gameId;
+      nominalInput.value = existing.nominal;
+      waInput.value = existing.wa;
+      adminTaskTab = existing.status === 'belum' ? 'belum' : 'selesai';
+    }
+    refreshList();
+  };
+
+  invoiceInput.addEventListener('input', applyExistingTask);
+  invoiceInput.addEventListener('change', applyExistingTask);
+
+  autofillBtn.addEventListener('click', () => {
+    const parsed = parseWhatsAppOrderMessage(pasteInput.value);
+    if (!parsed.code && !parsed.gameId && !parsed.nominal && !parsed.wa) {
+      showToast('Pesan WhatsApp tidak dikenali');
       return;
     }
-    generatedStatusInvoice = invoice;
-    generatedStatusKind = status;
-    generatedCustomerWa = waInput.value.trim();
-    generatedStatusLink = buildStatusLink(invoice, status);
+    fillAdminForm({
+      code: parsed.code || invoiceInput.value,
+      gameId: parsed.gameId || gameInput.value,
+      nominal: parsed.nominal || nominalInput.value,
+      wa: parsed.wa || waInput.value,
+    });
+    applyExistingTask();
+    showToast('Form terisi dari pesan WhatsApp');
+  });
+
+  saveBtn.addEventListener('click', () => {
+    const fields = readAdminForm();
+    if (!adminFormIsComplete(fields)) return;
+    const existing = findAdminTask(fields.code);
+    upsertAdminTask(fields, existing ? existing.status : 'belum');
+    highlightedAdminTask = fields.code;
+    adminTaskTab = existing && existing.status !== 'belum' ? 'selesai' : 'belum';
+    refreshList();
+    showToast(existing ? 'Pesanan diperbarui' : 'Pesanan disimpan ke daftar');
+  });
+
+  const generate = (status) => {
+    const fields = readAdminForm();
+    if (!adminFormIsComplete(fields)) return;
+    upsertAdminTask(fields, status === 'dibatalkan' ? 'dibatalkan' : 'selesai');
+    highlightedAdminTask = fields.code;
+    adminTaskTab = 'selesai';
+    generateAdminStatusLink(fields, status);
     renderAdminLinkResult(result);
+    refreshList();
   };
 
   doneBtn.addEventListener('click', () => generate('selesai'));
   cancelBtn.addEventListener('click', () => generate('dibatalkan'));
 
+  belumTab.addEventListener('click', () => {
+    adminTaskTab = 'belum';
+    refreshList();
+  });
+  selesaiTab.addEventListener('click', () => {
+    adminTaskTab = 'selesai';
+    refreshList();
+  });
+  search.addEventListener('input', () => {
+    adminTaskQuery = search.value;
+    refreshList();
+  });
+
   if (generatedStatusLink) renderAdminLinkResult(result);
+  refreshList();
+}
+
+function renderAdminTaskList(list, belumTab, selesaiTab, result) {
+  const belumCount = adminTasks.filter(task => task.status === 'belum').length;
+  const selesaiCount = adminTasks.filter(task => task.status !== 'belum').length;
+  belumTab.replaceChildren();
+  selesaiTab.replaceChildren();
+  belumTab.appendChild(document.createTextNode('Belum Selesai'));
+  belumTab.appendChild(el('span', 'tab-badge', String(belumCount)));
+  selesaiTab.appendChild(document.createTextNode('Selesai'));
+  selesaiTab.appendChild(el('span', 'tab-badge', String(selesaiCount)));
+  belumTab.classList.toggle('active', adminTaskTab === 'belum');
+  selesaiTab.classList.toggle('active', adminTaskTab === 'selesai');
+
+  const query = String(adminTaskQuery || '').trim().toLowerCase();
+  const items = adminTasks.filter(task => {
+    const inTab = adminTaskTab === 'belum' ? task.status === 'belum' : task.status !== 'belum';
+    if (!inTab) return false;
+    if (!query) return true;
+    return task.code.toLowerCase().includes(query) || String(task.gameId).toLowerCase().includes(query);
+  });
+
+  list.replaceChildren();
+  if (items.length === 0) {
+    const empty = el('div', 'empty-state admin-task-empty');
+    empty.appendChild(el('p', '', adminTaskTab === 'belum' ? 'Belum ada pesanan yang belum selesai' : 'Belum ada pesanan selesai'));
+    list.appendChild(empty);
+    return;
+  }
+
+  items.forEach(task => {
+    const card = el('div', 'admin-task-item' + (highlightedAdminTask === task.code ? ' highlighted' : ''));
+    card.dataset.code = task.code;
+    const top = el('div', 'order-card-top');
+    top.appendChild(el('div', 'order-card-name', task.code));
+    if (task.status === 'dibatalkan') {
+      top.appendChild(el('span', 'status-chip dibatalkan', 'Dibatalkan'));
+    } else if (task.status === 'selesai') {
+      top.appendChild(el('span', 'status-chip selesai', 'Selesai'));
+    } else {
+      top.appendChild(el('span', 'status-chip belum-dibayar', 'Belum Selesai'));
+    }
+    card.appendChild(top);
+    card.appendChild(el('div', 'order-card-meta', 'ID Game: ' + (task.gameId || '-')));
+    card.appendChild(el('div', 'order-card-meta', 'Nominal: ' + (task.nominal || '-')));
+    if (task.wa) card.appendChild(el('div', 'order-card-meta', 'WA Member: ' + task.wa));
+    card.appendChild(el('div', 'order-card-meta', formatOrderDate(task.updatedAt || task.createdAt)));
+
+    const actions = el('div', 'admin-task-actions');
+    if (task.status === 'belum') {
+      const doneBtn = el('button', 'btn-primary', 'Tandai Selesai');
+      doneBtn.type = 'button';
+      doneBtn.addEventListener('click', () => {
+        fillAdminForm(task);
+        upsertAdminTask(task, 'selesai');
+        highlightedAdminTask = task.code;
+        adminTaskTab = 'selesai';
+        generateAdminStatusLink(task, 'selesai');
+        renderAdminLinkResult(result);
+        showAdminPanel();
+      });
+      actions.appendChild(doneBtn);
+
+      const cancelBtn = el('button', 'btn-danger-outline', 'Batalkan');
+      cancelBtn.type = 'button';
+      cancelBtn.addEventListener('click', () => {
+        fillAdminForm(task);
+        upsertAdminTask(task, 'dibatalkan');
+        highlightedAdminTask = task.code;
+        adminTaskTab = 'selesai';
+        generateAdminStatusLink(task, 'dibatalkan');
+        renderAdminLinkResult(result);
+        showAdminPanel();
+      });
+      actions.appendChild(cancelBtn);
+    }
+
+    const deleteBtn = el('button', 'btn-danger-outline', 'Hapus');
+    deleteBtn.type = 'button';
+    deleteBtn.addEventListener('click', () => {
+      if (!window.confirm('Hapus ' + task.code + ' dari daftar?')) return;
+      adminTasks = adminTasks.filter(item => item.code !== task.code);
+      saveAdminTasks();
+      if (highlightedAdminTask === task.code) highlightedAdminTask = '';
+      renderAdminTaskList(list, belumTab, selesaiTab, result);
+      showToast('Pesanan dihapus dari daftar');
+    });
+    actions.appendChild(deleteBtn);
+    card.appendChild(actions);
+    list.appendChild(card);
+  });
 }
 
 function renderAdminLinkResult(result) {
@@ -1207,15 +1657,17 @@ function renderAdminLinkResult(result) {
 
   result.appendChild(el('div', 'admin-link-box', generatedStatusLink));
 
-  const waBtn = el('button', 'btn-wa', 'Kirim ke Customer via WhatsApp');
+  const waBtn = el('button', 'btn-wa', 'Kirim via WhatsApp');
   waBtn.type = 'button';
   waBtn.addEventListener('click', () => {
     const label = generatedStatusKind === 'dibatalkan' ? 'DIBATALKAN' : 'SELESAI';
-    const message = 'Pesanan ' + generatedStatusInvoice + ' sudah ' + label + '. Klik link ini untuk memperbarui riwayat: ' + generatedStatusLink;
-    const digits = generatedCustomerWa.replace(/\D/g, '');
-    const waTarget = digits
-      ? (digits.startsWith('0') ? '62' + digits.slice(1) : digits)
-      : '';
+    const message =
+      'Kode Pesanan: ' + generatedStatusInvoice + '\n' +
+      'ID Game: ' + (generatedStatusGameId || '-') + '\n' +
+      'Nominal Harga: ' + (generatedStatusNominal || '-') + '\n' +
+      'Status: ' + label + '\n\n' +
+      'Klik link ini untuk memperbarui riwayat: ' + generatedStatusLink;
+    const waTarget = normalizeWaNumber(generatedCustomerWa);
     const url = waTarget
       ? 'https://wa.me/' + waTarget + '?text=' + encodeURIComponent(message)
       : 'https://wa.me/?text=' + encodeURIComponent(message);
@@ -1246,11 +1698,18 @@ function renderAdminLinkResult(result) {
   result.appendChild(copyBtn);
 }
 
+function statusTokenMatches(invoice, status, token) {
+  const raw = String(invoice || '').trim();
+  return simpleStatusHash(raw, status) === token || simpleStatusHash(normalizeOrderCode(raw), status) === token;
+}
+
 function cleanStatusQuery() {
   const url = new URL(window.location.href);
   url.searchParams.delete('order');
   url.searchParams.delete('status');
   url.searchParams.delete('t');
+  url.searchParams.delete('uid');
+  url.searchParams.delete('nominal');
   const next = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '') + url.hash;
   window.history.replaceState({}, '', next);
 }
@@ -1260,6 +1719,8 @@ function applyCustomerStatusLink() {
   const invoice = (params.get('order') || '').trim();
   const status = (params.get('status') || '').trim().toLowerCase();
   const token = (params.get('t') || '').trim();
+  const gameId = (params.get('uid') || '').trim();
+  const nominal = (params.get('nominal') || '').trim();
   if (!invoice && !status && !token) return false;
   if (!invoice || !status || !token) {
     showToast('Link status tidak lengkap');
@@ -1271,18 +1732,29 @@ function applyCustomerStatusLink() {
     cleanStatusQuery();
     return true;
   }
-  if (simpleStatusHash(invoice, status) !== token) {
+  if (!statusTokenMatches(invoice, status, token)) {
     showToast('Link status tidak valid');
     cleanStatusQuery();
     return true;
   }
 
-  const order = history.find(item => item.id === invoice);
+  const order = findOrder(invoice);
   if (!order) {
+    pendingMissingOrderInfo = {
+      code: normalizeOrderCode(invoice) || invoice,
+      gameId,
+      nominal,
+    };
     showToast('Pesanan tidak ditemukan di perangkat ini. Buka link ini di HP yang dipakai saat memesan.');
+    showPage('riwayat');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const riwayatNav = document.querySelector('[data-page="riwayat"]');
+    if (riwayatNav) riwayatNav.classList.add('active');
     cleanStatusQuery();
     return true;
   }
+
+  pendingMissingOrderInfo = null;
 
   if (status === 'selesai') {
     if (order.status !== 'Diproses') {
@@ -1312,6 +1784,95 @@ function applyCustomerStatusLink() {
   if (riwayatNav) riwayatNav.classList.add('active');
   cleanStatusQuery();
   return true;
+}
+
+function findCatalogProduct(id) {
+  const key = String(id || '').trim().toLowerCase();
+  if (!key) return null;
+  const game = GAMES.find(item => item.id === key);
+  if (game) return { product: game, type: 'game' };
+  if (key === EWALLET.id) return { product: EWALLET, type: 'ewallet' };
+  if (key === PULSA.id) return { product: PULSA, type: 'pulsa' };
+  if (key === TOKEN.id) return { product: TOKEN, type: 'token' };
+  return null;
+}
+
+function productShareUrl(product) {
+  const id = product && product.id ? String(product.id) : '';
+  return id ? STORE_SHARE_URL + '?produk=' + encodeURIComponent(id) : STORE_SHARE_URL;
+}
+
+function sharePayload(title, text, url) {
+  return { title: title || 'HOUSE TOP UP STORE', text: text || STORE_SHARE_TEXT, url: url || STORE_SHARE_URL };
+}
+
+async function shareNativeOrSheet(payload) {
+  pendingShare = payload;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  openShareSheet(payload);
+}
+
+function shareStore() {
+  shareNativeOrSheet(sharePayload('HOUSE TOP UP STORE', STORE_SHARE_TEXT, STORE_SHARE_URL));
+}
+
+function shareProduct(product) {
+  const name = product && product.name ? product.name : 'Produk';
+  shareNativeOrSheet(sharePayload(
+    name + ' - HOUSE TOP UP STORE',
+    'Top up ' + name + ' di HOUSE TOP UP STORE',
+    productShareUrl(product)
+  ));
+}
+
+function openShareSheet(payload) {
+  pendingShare = payload;
+  const textEl = document.getElementById('share-sheet-text');
+  if (textEl) textEl.textContent = payload.text + ' ' + payload.url;
+  const combined = encodeURIComponent(payload.text + ' ' + payload.url);
+  const encodedUrl = encodeURIComponent(payload.url);
+  const encodedText = encodeURIComponent(payload.text);
+  const wa = document.getElementById('share-wa');
+  const fb = document.getElementById('share-fb');
+  const tg = document.getElementById('share-tg');
+  const x = document.getElementById('share-x');
+  if (wa) wa.href = 'https://wa.me/?text=' + combined;
+  if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl;
+  if (tg) tg.href = 'https://t.me/share/url?url=' + encodedUrl + '&text=' + encodedText;
+  if (x) x.href = 'https://twitter.com/intent/tweet?text=' + encodedText + '&url=' + encodedUrl;
+  openModal('modal-share');
+}
+
+async function copyShareLink() {
+  const url = pendingShare && pendingShare.url ? pendingShare.url : STORE_SHARE_URL;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      temp.remove();
+    }
+    showToast('Link disalin');
+  } catch (e) {
+    showToast('Gagal menyalin link');
+  }
+}
+
+function openProductFromQuery() {
+  const produk = new URLSearchParams(window.location.search).get('produk');
+  const found = findCatalogProduct(produk);
+  if (found) openProduct(found.product, found.type);
 }
 
 function showPage(page) {
@@ -1403,6 +1964,7 @@ document.addEventListener('DOMContentLoaded', () => {
     history = [];
   }
   loadAdminSession();
+  loadAdminTasks();
   updateUserUI();
 
   // Game cards on homepage (static)
@@ -1571,9 +2133,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  const shareStoreBtn = document.getElementById('btn-share-store');
+  if (shareStoreBtn) {
+    shareStoreBtn.addEventListener('click', () => shareStore());
+  }
+  const copyShareBtn = document.getElementById('btn-copy-share');
+  if (copyShareBtn) {
+    copyShareBtn.addEventListener('click', () => copyShareLink());
+  }
+
   const handledStatusLink = applyCustomerStatusLink();
   if (!handledStatusLink && new URLSearchParams(window.location.search).get('admin') === '1') {
     if (adminLoggedIn) showAdminPanel();
     else openModal('modal-admin-login');
+  } else if (!handledStatusLink) {
+    openProductFromQuery();
   }
 });
