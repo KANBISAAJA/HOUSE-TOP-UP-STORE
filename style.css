@@ -1797,6 +1797,71 @@ body {
   margin: 0;
 }
 
+.home-footer {
+  margin: 0 16px 24px;
+  padding: 14px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.home-footer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.home-footer h2 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.cs-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.cs-status.online {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.cs-status.offline {
+  color: #64748b;
+  background: #e2e8f0;
+}
+
+.home-footer-hours {
+  font-size: 12px;
+  color: var(--text);
+  margin: 0 0 4px;
+}
+
+.home-footer-note,
+.home-footer-copy {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.home-footer-cs {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.home-footer-copy {
+  margin-top: 12px;
+  text-align: center;
+}
+
 /* Hide old banner */
 .banner { display: none; }
 
