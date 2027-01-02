@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102r';           // Nama file QRIS
-const ASSET_V = '20270102r';
+const QRIS_IMAGE = 'qris.jpg?v=20270102s';           // Nama file QRIS
+const ASSET_V = '20270102s';
 const ADMIN_ACCOUNTS = [
   { username: 'kamdan', password: 'admin1' },
   { username: 'gandol', password: 'admin2' },
@@ -9,6 +9,9 @@ const ADMIN_ACCOUNTS = [
 const ADMIN_SALT = 'HTU-STATUS-2027';
 const ADMIN_SESSION_KEY = 'rumah_topup_admin';
 const ACCOUNTS_KEY = 'rumah_topup_accounts';
+// Kosongkan agar "Total Pengguna" tetap tersembunyi. Nanti isi dengan URL yang mengembalikan angka,
+// misalnya fungsi Supabase (https://PROJECT.supabase.co/rest/v1/rpc/total_pengguna) atau Google Sheets yang diterbitkan sebagai JSON.
+const USER_COUNT_ENDPOINT = '';
 
 function iconAsset(file) {
   return 'assets/icons/' + file + '?v=' + ASSET_V;
@@ -553,6 +556,35 @@ function jakartaClock() {
   }).formatToParts(new Date());
   const hour = Number((parts.find(part => part.type === 'hour') || {}).value);
   return hour;
+}
+
+function parseUserCount(payload) {
+  const raw = payload && typeof payload === 'object'
+    ? (payload.count ?? payload.total ?? payload.totalPengguna)
+    : payload;
+  const count = Number(raw);
+  if (!Number.isInteger(count) || count < 0) return null;
+  return count;
+}
+
+async function fetchUserCount() {
+  const el = document.getElementById('total-pengguna');
+  if (!el) return;
+  el.hidden = true;
+  if (!USER_COUNT_ENDPOINT) return;
+  try {
+    const response = await fetch(USER_COUNT_ENDPOINT);
+    if (!response.ok) return;
+    const text = await response.text();
+    let payload = text;
+    try { payload = JSON.parse(text); } catch (e) { payload = text.trim(); }
+    const count = parseUserCount(payload);
+    if (count == null) return;
+    el.textContent = 'Total Pengguna: ' + count.toLocaleString('id-ID') + ' orang';
+    el.hidden = false;
+  } catch (e) {
+    el.hidden = true;
+  }
 }
 
 function updateCsStatusBadge() {
@@ -2572,6 +2604,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAdminSession();
   loadAdminTasks();
   updateUserUI();
+  fetchUserCount();
 
   // Game cards on homepage (static)
   document.querySelectorAll('.game-section .game-card').forEach(card => {

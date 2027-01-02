@@ -1571,6 +1571,7 @@ body {
 .hero-slide-navy .hero-badge { background: rgba(13,71,161,0.94); }
 .hero-slide-gold .hero-badge { background: rgba(245,158,11,0.95); }
 .hero-slide-purple .hero-badge { background: rgba(123,31,162,0.94); }
+.hero-slide-teal .hero-badge { background: rgba(15,118,110,0.94); }
 
 .hero-slide-cyan .hero-cta { color: #006064; }
 .hero-slide-orange .hero-cta { color: #e65100; }
@@ -1578,6 +1579,18 @@ body {
 .hero-slide-navy .hero-cta { color: #0d47a1; }
 .hero-slide-gold .hero-cta { color: #92400e; }
 .hero-slide-purple .hero-cta { color: #6b21a8; }
+.hero-slide-teal .hero-cta { color: #115e59; }
+
+.total-pengguna {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.total-pengguna[hidden] {
+  display: none;
+}
 
 /* Saldo section tweaks */
 .saldo-section {
@@ -1587,6 +1600,7 @@ body {
   background: #f0f4f8;
   border-radius: 20px 20px 0 0;
   padding: 16px;
+  flex-wrap: wrap;
 }
 
 .btn-user {
@@ -2265,4 +2279,32 @@ body {
 .search-result > i {
   color: #94a3b8;
   font-size: 12px;
+}
+
+@media (max-width: 420px) {
+  .header-top {
+    padding: 10px 10px;
+    gap: 6px;
+  }
+  .logo {
+    min-width: 0;
+    gap: 4px;
+  }
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  .logo-text {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .header-auth-btn {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
 }
