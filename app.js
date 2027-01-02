@@ -1,13 +1,14 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102q';           // Nama file QRIS
-const ASSET_V = '20270102q';
+const QRIS_IMAGE = 'qris.jpg?v=20270102r';           // Nama file QRIS
+const ASSET_V = '20270102r';
 const ADMIN_ACCOUNTS = [
   { username: 'kamdan', password: 'admin1' },
   { username: 'gandol', password: 'admin2' },
 ];
 const ADMIN_SALT = 'HTU-STATUS-2027';
 const ADMIN_SESSION_KEY = 'rumah_topup_admin';
+const ACCOUNTS_KEY = 'rumah_topup_accounts';
 
 function iconAsset(file) {
   return 'assets/icons/' + file + '?v=' + ASSET_V;
@@ -260,6 +261,133 @@ function looksLikePhone(value) {
   return digits.length >= 8 && !String(value || '').includes('@');
 }
 
+function waDigits(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
+function isValidWaNumber(value) {
+  const digits = waDigits(value);
+  return digits.length >= 10 && digits.length <= 15 && (digits.startsWith('08') || digits.startsWith('62'));
+}
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+}
+
+function sameWa(a, b) {
+  const left = normalizeWaNumber(a);
+  const right = normalizeWaNumber(b);
+  return !!left && left === right;
+}
+
+function loadAccounts() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(ACCOUNTS_KEY));
+    return Array.isArray(stored) ? stored.filter(item => item && typeof item === 'object') : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveAccounts(accounts) {
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
+function findAccount(identifier) {
+  const value = String(identifier || '').trim();
+  if (!value) return null;
+  const accounts = loadAccounts();
+  if (value.includes('@')) {
+    const email = value.toLowerCase();
+    return accounts.find(account => String(account.email || '').toLowerCase() === email) || null;
+  }
+  return accounts.find(account => sameWa(account.wa, value)) || null;
+}
+
+async function hashPassword(password) {
+  const data = new TextEncoder().encode(String(password));
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function sessionFromAccount(account) {
+  return {
+    nama: account.nama,
+    wa: account.wa,
+    email: account.email,
+    cashback: Number(account.cashback) || 0,
+  };
+}
+
+function syncAccountFromUser() {
+  if (!user) return;
+  const accounts = loadAccounts();
+  const index = accounts.findIndex(account =>
+    (user.email && String(account.email || '').toLowerCase() === String(user.email).toLowerCase()) ||
+    sameWa(account.wa, user.wa)
+  );
+  if (index < 0) return;
+  accounts[index] = {
+    ...accounts[index],
+    nama: user.nama || accounts[index].nama,
+    wa: user.wa || accounts[index].wa,
+    email: user.email || accounts[index].email,
+    cashback: Number(user.cashback) || 0,
+  };
+  saveAccounts(accounts);
+}
+
+function showRegisterError(message) {
+  const error = document.getElementById('reg-error');
+  if (!error) {
+    showToast(message);
+    return;
+  }
+  error.hidden = !message;
+  error.textContent = message || '';
+}
+
+function goToAkunPage() {
+  showPage('akun');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const akunNav = document.querySelector('[data-page="akun"]');
+  if (akunNav) akunNav.classList.add('active');
+}
+
+function renderHeaderAuth() {
+  const wrap = document.getElementById('header-auth');
+  if (!wrap) return;
+  wrap.replaceChildren();
+  if (user) {
+    const nameBtn = document.createElement('button');
+    nameBtn.type = 'button';
+    nameBtn.className = 'header-auth-btn header-auth-name';
+    nameBtn.id = 'btn-header-account';
+    const nama = user.nama ? String(user.nama).trim() : '';
+    nameBtn.textContent = nama ? nama.split(' ')[0] : 'Akun';
+    nameBtn.addEventListener('click', goToAkunPage);
+    wrap.appendChild(nameBtn);
+    return;
+  }
+  const loginBtn = document.createElement('button');
+  loginBtn.type = 'button';
+  loginBtn.className = 'header-auth-btn';
+  loginBtn.id = 'btn-header-login';
+  loginBtn.textContent = 'Masuk';
+  loginBtn.addEventListener('click', () => openModal('modal-login'));
+  const registerBtn = document.createElement('button');
+  registerBtn.type = 'button';
+  registerBtn.className = 'header-auth-btn header-auth-register';
+  registerBtn.id = 'btn-header-register';
+  registerBtn.textContent = 'Registrasi';
+  registerBtn.addEventListener('click', () => {
+    showRegisterError('');
+    openModal('modal-register');
+  });
+  wrap.appendChild(loginBtn);
+  wrap.appendChild(registerBtn);
+}
+
 function normalizeWaNumber(value) {
   const digits = String(value || '').replace(/\D/g, '');
   if (!digits) return '';
@@ -432,7 +560,7 @@ function updateCsStatusBadge() {
   if (!badge) return;
   const hour = jakartaClock();
   const online = hour >= 7 && hour < 23;
-  badge.textContent = online ? 'CS Online' : 'CS Offline';
+  badge.textContent = online ? 'CS Aktif' : 'CS Tidak Aktif';
   badge.classList.toggle('online', online);
   badge.classList.toggle('offline', !online);
 }
@@ -1106,6 +1234,7 @@ function showQRIS() {
     if (memberWa && user) {
       user.wa = memberWa;
       localStorage.setItem('rumah_topup_user', JSON.stringify(user));
+      syncAccountFromUser();
     }
   }
 
@@ -1298,6 +1427,7 @@ function updateUserUI() {
   }
 
   renderLoginButton();
+  renderHeaderAuth();
   refreshCheckoutMembership();
 }
 
@@ -2475,7 +2605,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Login form
-  document.getElementById('form-login').addEventListener('submit', (e) => {
+  document.getElementById('form-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = document.getElementById('login-input').value.trim();
     const pass = document.getElementById('login-pass').value;
@@ -2485,12 +2615,14 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Demo login - accept any
-    user = {
-      nama: input.includes('@') ? input.split('@')[0] : 'Pengguna',
-      wa: input,
-      cashback: 0,
-    };
+    const account = findAccount(input);
+    const passHash = await hashPassword(pass);
+    if (!account || account.passHash !== passHash) {
+      showToast('Email, nomor WA, atau sandi salah');
+      return;
+    }
+
+    user = sessionFromAccount(account);
     localStorage.setItem('rumah_topup_user', JSON.stringify(user));
     updateUserUI();
     closeModal('modal-login');
@@ -2499,18 +2631,56 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Register form
-  document.getElementById('form-register').addEventListener('submit', (e) => {
+  document.getElementById('form-register').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nama = document.getElementById('reg-nama').value.trim();
     const wa = document.getElementById('reg-wa').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
     const pass = document.getElementById('reg-pass').value;
+    const confirm = document.getElementById('reg-pass-confirm').value;
+    showRegisterError('');
 
-    if (!nama || !wa || pass.length < 6) {
-      showToast('Isi semua kolom dengan benar (kata sandi minimal 6 karakter)');
+    if (!nama || !wa || !email || !pass || !confirm) {
+      showRegisterError('Isi semua kolom');
+      return;
+    }
+    if (!isValidWaNumber(wa)) {
+      showRegisterError('Nomor WA tidak valid');
+      return;
+    }
+    if (!isValidEmail(email)) {
+      showRegisterError('Format email tidak valid');
+      return;
+    }
+    if (pass.length < 6) {
+      showRegisterError('Sandi minimal 6 karakter');
+      return;
+    }
+    if (pass !== confirm) {
+      showRegisterError('Konfirmasi sandi tidak sama');
       return;
     }
 
-    user = { nama, wa, cashback: 0 };
+    const accounts = loadAccounts();
+    if (accounts.some(account => String(account.email || '').toLowerCase() === email.toLowerCase())) {
+      showRegisterError('Email sudah terdaftar');
+      return;
+    }
+    if (accounts.some(account => sameWa(account.wa, wa))) {
+      showRegisterError('Nomor WA sudah terdaftar');
+      return;
+    }
+
+    const account = {
+      nama,
+      wa,
+      email,
+      passHash: await hashPassword(pass),
+      cashback: 0,
+    };
+    accounts.push(account);
+    saveAccounts(accounts);
+    user = sessionFromAccount(account);
     localStorage.setItem('rumah_topup_user', JSON.stringify(user));
     updateUserUI();
     closeModal('modal-register');
@@ -2522,6 +2692,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('link-register').addEventListener('click', (e) => {
     e.preventDefault();
     closeModal('modal-login');
+    showRegisterError('');
     openModal('modal-register');
   });
   document.getElementById('link-login').addEventListener('click', (e) => {
