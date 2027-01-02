@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102h';           // Nama file QRIS
-const ASSET_V = '20270102h';
+const QRIS_IMAGE = 'qris.jpg?v=20270102i';           // Nama file QRIS
+const ASSET_V = '20270102i';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -102,21 +102,6 @@ const PULSA = {
   ]
 };
 
-const TOKEN = {
-  id: 'token',
-  name: 'Token PLN',
-  icon: '⚡',
-  iconSrc: iconAsset('pln.png'),
-  class: 'token',
-  denoms: [
-    { id: 't-20', name: 'Rp20.000', price: 20500 },
-    { id: 't-50', name: 'Rp50.000', price: 50500 },
-    { id: 't-100', name: 'Rp100.000', price: 100500 },
-    { id: 't-200', name: 'Rp200.000', price: 200500 },
-    { id: 't-500', name: 'Rp500.000', price: 500500 },
-  ]
-};
-
 const PAYMENTS = ['DANA', 'OVO', 'GoPay', 'QRIS', 'Transfer Bank', 'ShopeePay'];
 
 // ===== State =====
@@ -146,7 +131,7 @@ const HISTORY_KEY = 'rumah_topup_history';
 const ADMIN_TASKS_KEY = 'rumah_topup_admin_tasks';
 const ORDER_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const STORE_SHARE_URL = 'https://kanbisaaja.github.io/HOUSE-TOP-UP-STORE/';
-const STORE_SHARE_TEXT = 'Top up game, pulsa, e-wallet & token PLN murah di HOUSE TOP UP STORE';
+const STORE_SHARE_TEXT = 'Top up game, pulsa, e-wallet murah di HOUSE TOP UP STORE';
 let pendingShare = { title: 'HOUSE TOP UP STORE', text: STORE_SHARE_TEXT, url: STORE_SHARE_URL };
 
 // ===== Helpers =====
@@ -364,6 +349,54 @@ function waUrl(message) {
 
 function openWhatsApp(message) {
   window.open(waUrl(message), '_blank');
+}
+
+function bantuanWhatsAppMessage() {
+  return 'Halo admin HOUSE TOP UP STORE, saya butuh bantuan.';
+}
+
+function hubungiCsWhatsAppMessage() {
+  return 'Halo CS HOUSE TOP UP STORE, saya ingin menghubungi customer service.';
+}
+
+function openBantuanWhatsApp() {
+  openWhatsApp(bantuanWhatsAppMessage());
+}
+
+function openHubungiCsWhatsApp() {
+  openWhatsApp(hubungiCsWhatsAppMessage());
+}
+
+function appendBantuanCsMenu(container) {
+  if (!container) return;
+  let menu = container.querySelector('.akun-menu');
+  if (!menu) {
+    menu = document.createElement('div');
+    menu.className = 'akun-menu';
+    menu.style.marginTop = '16px';
+    container.appendChild(menu);
+  }
+
+  const bantuan = document.createElement('div');
+  bantuan.className = 'akun-menu-item';
+  bantuan.id = 'akun-bantuan';
+  bantuan.innerHTML = '<i class="fas fa-question-circle"></i> Bantuan';
+  bantuan.addEventListener('click', () => openBantuanWhatsApp());
+  menu.appendChild(bantuan);
+
+  const cs = document.createElement('div');
+  cs.className = 'akun-menu-item';
+  cs.id = 'akun-hubungi-cs';
+  cs.innerHTML = '<i class="fas fa-headset"></i> Hubungi CS';
+  cs.addEventListener('click', () => openHubungiCsWhatsApp());
+  menu.appendChild(cs);
+
+  const logout = menu.querySelector('#btn-logout');
+  if (logout) {
+    menu.appendChild(bantuan);
+    menu.appendChild(cs);
+    menu.appendChild(logout);
+  }
 }
 
 function paidWhatsAppMessage(order) {
@@ -597,20 +630,6 @@ function getSearchCatalog() {
     ),
   });
 
-  items.push({
-    id: TOKEN.id,
-    type: 'token',
-    product: TOKEN,
-    name: TOKEN.name,
-    short: 'Token PLN',
-    category: 'Token PLN',
-    icon: TOKEN.icon || '⚡',
-    iconSrc: TOKEN.iconSrc || '',
-    keywords: ['token', 'pln', 'listrik', 'token listrik', TOKEN.name].concat(
-      (TOKEN.denoms || []).map(d => d.name)
-    ),
-  });
-
   return items;
 }
 
@@ -711,7 +730,7 @@ function openProduct(product, type) {
   pendingOrderId = null;
 
   const isGame = type === 'game';  const needsProvider = type === 'ewallet' || type === 'pulsa';
-  const needsId = type === 'game' || type === 'token' || type === 'ewallet' || type === 'pulsa';
+  const needsId = type === 'game' || type === 'ewallet' || type === 'pulsa';
 
   let html = `
     <div class="product-header">
@@ -720,7 +739,7 @@ function openProduct(product, type) {
       </div>
       <div>
         <h3>${product.name}</h3>
-        <p>${isGame ? 'Top Up Diamonds / UC / Points' : type === 'token' ? 'Token Listrik PLN' : 'Top Up Saldo'}</p>
+        <p>${isGame ? 'Top Up Diamonds / UC / Points' : 'Top Up Saldo'}</p>
       </div>
       <button type="button" class="product-share-btn" id="btn-share-product" aria-label="Bagikan produk" title="Bagikan">
         <i class="fas fa-share-alt"></i>
@@ -733,12 +752,8 @@ function openProduct(product, type) {
   }
 
   if (needsId) {
-    const label = type === 'game' ? 'User ID / Player ID' :
-                  type === 'token' ? 'Nomor Meter / ID Pelanggan' :
-                  'Nomor HP / Akun';
-    const placeholder = type === 'game' ? 'Contoh: 123456789 (1234)' :
-                        type === 'token' ? 'Contoh: 12345678901' :
-                        '08xxxxxxxxxx';
+    const label = type === 'game' ? 'User ID / Player ID' : 'Nomor HP / Akun';
+    const placeholder = type === 'game' ? 'Contoh: 123456789 (1234)' : '08xxxxxxxxxx';
     html += `
       <div class="input-id">
         <label>${label}</label>
@@ -791,6 +806,7 @@ function openProduct(product, type) {
     </div>
 
     <button class="btn-primary" id="btn-order" disabled style="margin-top:12px;">Lanjut Bayar QRIS</button>
+    <button type="button" class="btn-secondary" id="btn-product-cs" style="margin-top:8px;">Hubungi CS</button>
   `;
 
   document.getElementById('product-detail').innerHTML = html;
@@ -813,6 +829,11 @@ function openProduct(product, type) {
   });
 
   document.getElementById('btn-order').addEventListener('click', showQRIS);
+
+  const productCsBtn = document.getElementById('btn-product-cs');
+  if (productCsBtn) {
+    productCsBtn.addEventListener('click', () => openHubungiCsWhatsApp());
+  }
 
   const shareProductBtn = document.getElementById('btn-share-product');
   if (shareProductBtn) {
@@ -923,7 +944,6 @@ function showQRIS() {
 function findProductByOrder(order) {
   if (order.productType === 'ewallet' || order.productId === 'ewallet') return { product: EWALLET, type: 'ewallet' };
   if (order.productType === 'pulsa' || order.productId === 'pulsa') return { product: PULSA, type: 'pulsa' };
-  if (order.productType === 'token' || order.productId === 'token') return { product: TOKEN, type: 'token' };
   const game = GAMES.find(g => g.id === order.productId || g.name === order.product);
   if (game) return { product: game, type: 'game' };
   return null;
@@ -1793,7 +1813,6 @@ function findCatalogProduct(id) {
   if (game) return { product: game, type: 'game' };
   if (key === EWALLET.id) return { product: EWALLET, type: 'ewallet' };
   if (key === PULSA.id) return { product: PULSA, type: 'pulsa' };
-  if (key === TOKEN.id) return { product: TOKEN, type: 'token' };
   return null;
 }
 
@@ -1910,6 +1929,7 @@ function showPage(page) {
       `;
       document.querySelector('.header').after(container);
       document.getElementById('btn-login-akun').addEventListener('click', () => openModal('modal-login'));
+      appendBantuanCsMenu(container);
       appendAdminAccountControls(container);
       return;
     }
@@ -1923,11 +1943,11 @@ function showPage(page) {
       <div class="akun-menu">
         <div class="akun-menu-item" id="akun-cashback"><i class="fas fa-coins"></i> <span></span></div>
         <div class="akun-menu-item" id="akun-riwayat"><i class="fas fa-history"></i> Riwayat Transaksi</div>
-        <div class="akun-menu-item"><i class="fas fa-headset"></i> Bantuan & CS</div>
         <div class="akun-menu-item logout" id="btn-logout"><i class="fas fa-sign-out-alt"></i> Keluar</div>
       </div>
     `;
     document.querySelector('.header').after(container);
+    appendBantuanCsMenu(container);
     appendAdminAccountControls(container);
     const nama = user.nama ? String(user.nama) : '';
     document.getElementById('akun-avatar').textContent = nama ? nama.charAt(0).toUpperCase() : '?';
@@ -2102,12 +2122,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const cat = btn.dataset.category;
       if (cat === 'ewallet') openProduct(EWALLET, 'ewallet');
       else if (cat === 'pulsa') openProduct(PULSA, 'pulsa');
-      else if (cat === 'game') {
-        showPage('beranda');
-        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-        document.querySelector('[data-page="beranda"]').classList.add('active');
-        const gameSection = document.querySelector('.game-section');
-        if (gameSection) gameSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else if (cat === 'jual-beli-akun') {
+        showToast('Coming Soon: fitur Jual Beli Akun segera hadir');
       }
     });
   });
@@ -2118,7 +2134,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const cat = card.dataset.category;
       if (cat === 'ewallet') openProduct(EWALLET, 'ewallet');
       else if (cat === 'pulsa') openProduct(PULSA, 'pulsa');
-      else if (cat === 'token') openProduct(TOKEN, 'token');
     });
   });
 

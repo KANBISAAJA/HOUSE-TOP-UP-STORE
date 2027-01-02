@@ -257,6 +257,12 @@ body {
   color: var(--text);
 }
 
+.cat-btn span {
+  text-align: center;
+  line-height: 1.2;
+  max-width: 92px;
+}
+
 .cat-icon {
   width: 48px;
   height: 48px;
@@ -327,7 +333,7 @@ body {
 
 .produk-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 
@@ -357,7 +363,6 @@ body {
 
 .produk-img.ewallet { background: linear-gradient(135deg, #1e88e5, #42a5f5); }
 .produk-img.pulsa { background: linear-gradient(135deg, #00acc1, #26c6da); }
-.produk-img.token { background: linear-gradient(135deg, #f9a825, #ffca28); }
 
 .produk-img.ewallet > i,
 .produk-img.pulsa > i {
@@ -392,14 +397,6 @@ body {
   display: block;
 }
 
-.produk-app-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  object-fit: cover;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
-}
-
 .produk-info {
   padding: 10px 8px;
   text-align: center;
@@ -417,12 +414,13 @@ body {
 
 /* Game Section */
 .game-section {
-  padding: 16px;
+  padding: 18px 16px 20px;
   margin-top: 8px;
+  background: #fff;
 }
 
 .game-section h3 {
-  font-size: 16px;
+  font-size: 18px;
   margin-bottom: 12px;
   display: flex;
   align-items: center;
@@ -431,8 +429,8 @@ body {
 
 .game-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
 }
 
 .game-card {
@@ -1522,13 +1520,21 @@ body {
 
 .game-card img {
   width: 100%;
-  height: 90px;
+  height: 124px;
   object-fit: cover;
   display: block;
 }
 
 .game-card .game-info {
-  padding: 8px 10px 10px;
+  padding: 10px 10px 12px;
+}
+
+.game-card .game-info h4 {
+  font-size: 14px;
+}
+
+.game-card .game-info p {
+  font-size: 12px;
 }
 
 .game-card .arrow {
