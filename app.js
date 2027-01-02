@@ -1,9 +1,11 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102n';           // Nama file QRIS
-const ASSET_V = '20270102n';
-const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'admin';
+const QRIS_IMAGE = 'qris.jpg?v=20270102o';           // Nama file QRIS
+const ASSET_V = '20270102o';
+const ADMIN_ACCOUNTS = [
+  { username: 'kamdan', password: 'admin1' },
+  { username: 'gandol', password: 'admin2' },
+];
 const ADMIN_SALT = 'HTU-STATUS-2027';
 const ADMIN_SESSION_KEY = 'rumah_topup_admin';
 
@@ -134,6 +136,7 @@ let pendingOrderId = null;
 let currentHistoryTab = 'Belum Dibayar';
 let cancelOrderId = null;
 let adminLoggedIn = false;
+let adminUsername = '';
 let generatedStatusLink = '';
 let generatedStatusInvoice = '';
 let generatedStatusKind = '';
@@ -189,14 +192,36 @@ function isAdminMode() {
   return adminLoggedIn;
 }
 
-function loadAdminSession() {
-  adminLoggedIn = localStorage.getItem(ADMIN_SESSION_KEY) === '1';
+function isKnownAdmin(username) {
+  return ADMIN_ACCOUNTS.some(account => account.username === username);
 }
 
-function setAdminSession(on) {
-  adminLoggedIn = !!on;
-  if (adminLoggedIn) localStorage.setItem(ADMIN_SESSION_KEY, '1');
-  else localStorage.removeItem(ADMIN_SESSION_KEY);
+function findAdminAccount(username, password) {
+  return ADMIN_ACCOUNTS.find(account => account.username === username && account.password === password) || null;
+}
+
+function loadAdminSession() {
+  const stored = localStorage.getItem(ADMIN_SESSION_KEY) || '';
+  if (isKnownAdmin(stored)) {
+    adminLoggedIn = true;
+    adminUsername = stored;
+    return;
+  }
+  adminLoggedIn = false;
+  adminUsername = '';
+  if (stored) localStorage.removeItem(ADMIN_SESSION_KEY);
+}
+
+function setAdminSession(username) {
+  if (username && isKnownAdmin(username)) {
+    adminLoggedIn = true;
+    adminUsername = username;
+    localStorage.setItem(ADMIN_SESSION_KEY, username);
+    return;
+  }
+  adminLoggedIn = false;
+  adminUsername = '';
+  localStorage.removeItem(ADMIN_SESSION_KEY);
 }
 
 function simpleStatusHash(invoice, status) {
@@ -411,7 +436,7 @@ function appendBantuanCsMenu(container) {
   const cs = document.createElement('div');
   cs.className = 'akun-menu-item';
   cs.id = 'akun-hubungi-cs';
-  cs.innerHTML = '<i class="fas fa-headset"></i> Hubungi Layanan';
+  cs.innerHTML = '<i class="fas fa-headset"></i> Hubungi CS';
   cs.addEventListener('click', () => openHubungiCsWhatsApp());
   menu.appendChild(cs);
 
@@ -449,7 +474,7 @@ function paidWhatsAppMessage(order) {
     `Produk: ${order.product}\n` +
     `Nominal: ${order.denom}\n` +
     `Total: ${formatRupiah(order.price)}\n` +
-    `ID Permainan: ${order.userId}\n` +
+    `ID Game: ${order.userId}\n` +
     `Pembeli: ${buyerLabel(order.buyer)}\n` +
     `Metode Bayar: ${method.label}\n` +
     (order.buyer === 'Member' && order.memberWa ? `WA Anggota: ${order.memberWa}\n` : '') +
@@ -475,7 +500,7 @@ function parseWhatsAppOrderMessage(text) {
   };
 
   result.code = normalizeOrderCode(readLabel(['Kode Pesanan', 'No\\. Pesanan', 'No\\. Invoice', 'Invoice']));
-  result.gameId = readLabel(['ID Permainan', 'ID Game', 'ID / No', 'ID Pengguna / ID Pemain', 'User ID / Player ID', 'User ID']);
+  result.gameId = readLabel(['ID Game', 'ID / No', 'ID Pengguna / ID Pemain', 'User ID / Player ID', 'User ID']);
   const total = readLabel(['Total Bayar', 'Total', 'Nominal Harga', 'Harga']);
   const nominal = readLabel(['Nominal']);
   result.nominal = total || nominal;
@@ -862,7 +887,7 @@ function renderCheckoutForm(target, product, type, options) {
     </div>
 
     <button class="btn-primary" id="btn-order" disabled style="margin-top:12px;">Lanjut Bayar</button>
-    <button type="button" class="btn-secondary" id="btn-product-cs" style="margin-top:8px;">Hubungi Layanan</button>
+    <button type="button" class="btn-secondary" id="btn-product-cs" style="margin-top:8px;">Hubungi CS</button>
   `;
 
   target.innerHTML = html;
@@ -1333,7 +1358,7 @@ function renderRiwayatPage(container) {
     const notice = el('div', 'order-card missing-order-card');
     notice.appendChild(el('div', 'order-card-name', 'Pesanan tidak ada di perangkat ini'));
     notice.appendChild(el('div', 'order-card-meta', 'Kode Pesanan: ' + info.code));
-    if (info.gameId) notice.appendChild(el('div', 'order-card-meta', 'ID Permainan: ' + info.gameId));
+    if (info.gameId) notice.appendChild(el('div', 'order-card-meta', 'ID Game: ' + info.gameId));
     if (info.nominal) notice.appendChild(el('div', 'order-card-meta', 'Nominal Harga: ' + info.nominal));
     notice.appendChild(el('div', 'order-note', 'Buka link ini di HP yang dipakai saat memesan untuk memperbarui status.'));
     container.appendChild(notice);
@@ -1517,7 +1542,7 @@ function adminFormIsComplete(fields) {
     return false;
   }
   if (!fields.gameId) {
-    showToast('Isi ID permainan terlebih dahulu');
+    showToast('Isi ID Game terlebih dahulu');
     return false;
   }
   if (!fields.nominal) {
@@ -1558,6 +1583,7 @@ function showAdminPanel() {
 
   const card = el('div', 'admin-panel-card');
   card.appendChild(el('h3', '', 'Panel Admin'));
+  card.appendChild(el('p', 'admin-local-note', 'Masuk sebagai ' + adminUsername));
   card.appendChild(el('p', 'admin-local-note', 'Daftar ini tersimpan di perangkat ini saja.'));
 
   const pasteGroup = el('div', 'form-group');
@@ -1584,7 +1610,7 @@ function showAdminPanel() {
   card.appendChild(invoiceGroup);
 
   const gameGroup = el('div', 'form-group');
-  gameGroup.appendChild(el('label', '', 'ID Permainan'));
+  gameGroup.appendChild(el('label', '', 'ID Game'));
   const gameInput = document.createElement('input');
   gameInput.type = 'text';
   gameInput.id = 'admin-game-id';
@@ -1635,7 +1661,7 @@ function showAdminPanel() {
   const search = document.createElement('input');
   search.type = 'search';
   search.id = 'admin-task-search';
-  search.placeholder = 'Cari kode atau ID permainan';
+  search.placeholder = 'Cari kode atau ID game';
   search.value = adminTaskQuery;
   search.autocomplete = 'off';
   listCard.appendChild(search);
@@ -1785,7 +1811,7 @@ function renderAdminTaskList(list, belumTab, selesaiTab, result) {
       top.appendChild(el('span', 'status-chip belum-dibayar', 'Belum Selesai'));
     }
     card.appendChild(top);
-    card.appendChild(el('div', 'order-card-meta', 'ID Permainan: ' + (task.gameId || '-')));
+    card.appendChild(el('div', 'order-card-meta', 'ID Game: ' + (task.gameId || '-')));
     card.appendChild(el('div', 'order-card-meta', 'Nominal: ' + (task.nominal || '-')));
     if (task.wa) card.appendChild(el('div', 'order-card-meta', 'WA Anggota: ' + task.wa));
     card.appendChild(el('div', 'order-card-meta', formatOrderDate(task.updatedAt || task.createdAt)));
@@ -1847,7 +1873,7 @@ function renderAdminLinkResult(result) {
     const label = generatedStatusKind === 'dibatalkan' ? 'DIBATALKAN' : 'SELESAI';
     const message =
       'Kode Pesanan: ' + generatedStatusInvoice + '\n' +
-      'ID Permainan: ' + (generatedStatusGameId || '-') + '\n' +
+      'ID Game: ' + (generatedStatusGameId || '-') + '\n' +
       'Nominal Harga: ' + (generatedStatusNominal || '-') + '\n' +
       'Status: ' + label + '\n\n' +
       'Klik tautan ini untuk memperbarui riwayat: ' + generatedStatusLink;
@@ -2522,11 +2548,12 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const username = document.getElementById('admin-user').value.trim();
       const password = document.getElementById('admin-pass').value;
-      if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
+      const account = findAdminAccount(username, password);
+      if (!account) {
         showToast('Nama pengguna atau kata sandi admin salah');
         return;
       }
-      setAdminSession(true);
+      setAdminSession(account.username);
       closeModal('modal-admin-login');
       showToast('Berhasil masuk sebagai admin');
       showAdminPanel();
