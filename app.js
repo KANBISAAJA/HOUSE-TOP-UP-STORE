@@ -1,10 +1,11 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102s';           // Nama file QRIS
-const ASSET_V = '20270102s';
+const QRIS_IMAGE = 'qris.jpg?v=20270102t';           // Nama file QRIS
+const ASSET_V = '20270102t';
 const ADMIN_ACCOUNTS = [
   { username: 'kamdan', password: 'admin1' },
   { username: 'gandol', password: 'admin2' },
+  { username: 'risky', password: 'admin3' },
 ];
 const ADMIN_SALT = 'HTU-STATUS-2027';
 const ADMIN_SESSION_KEY = 'rumah_topup_admin';
