@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102g';           // Nama file QRIS
-const ASSET_V = '20270102g';
+const QRIS_IMAGE = 'qris.jpg?v=20270102h';           // Nama file QRIS
+const ASSET_V = '20270102h';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -2108,8 +2108,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('[data-page="beranda"]').classList.add('active');
         const gameSection = document.querySelector('.game-section');
         if (gameSection) gameSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else if (cat === 'aplikasi') {
-        showToast('Fitur Aplikasi segera hadir!');
       }
     });
   });
