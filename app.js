@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102p';           // Nama file QRIS
-const ASSET_V = '20270102p';
+const QRIS_IMAGE = 'qris.jpg?v=20270102q';           // Nama file QRIS
+const ASSET_V = '20270102q';
 const ADMIN_ACCOUNTS = [
   { username: 'kamdan', password: 'admin1' },
   { username: 'gandol', password: 'admin2' },
@@ -414,6 +414,27 @@ function openBantuanWhatsApp() {
 
 function openHubungiCsWhatsApp() {
   openWhatsApp(hubungiCsWhatsAppMessage());
+}
+
+function jakartaClock() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const hour = Number((parts.find(part => part.type === 'hour') || {}).value);
+  return hour;
+}
+
+function updateCsStatusBadge() {
+  const badge = document.getElementById('cs-status');
+  if (!badge) return;
+  const hour = jakartaClock();
+  const online = hour >= 7 && hour < 23;
+  badge.textContent = online ? 'CS Online' : 'CS Offline';
+  badge.classList.toggle('online', online);
+  badge.classList.toggle('offline', !online);
 }
 
 function appendBantuanCsMenu(container) {
@@ -1562,7 +1583,7 @@ function showAdminPanel() {
     return;
   }
 
-  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo, .home-features, .home-about');
+  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo, .home-features, .home-about, .home-footer');
   const existingPage = document.getElementById('dynamic-page');
   if (existingPage) existingPage.remove();
   mainSections.forEach(s => s.classList.add('hidden'));
@@ -2209,7 +2230,7 @@ function applyRouteFromLocation() {
 
 function showPage(page) {
   // Hide main content sections for non-home
-  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo, .home-features, .home-about');
+  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo, .home-features, .home-about, .home-footer');
   const existingPage = document.getElementById('dynamic-page');
 
   if (existingPage) existingPage.remove();
@@ -2607,6 +2628,12 @@ document.addEventListener('DOMContentLoaded', () => {
   if (supportFeature) {
     supportFeature.addEventListener('click', () => openHubungiCsWhatsApp());
   }
+  const footerCs = document.getElementById('footer-hubungi-cs');
+  if (footerCs) {
+    footerCs.addEventListener('click', () => openHubungiCsWhatsApp());
+  }
+  updateCsStatusBadge();
+  setInterval(updateCsStatusBadge, 60000);
 
   const shareStoreBtn = document.getElementById('btn-share-store');
   if (shareStoreBtn) {
