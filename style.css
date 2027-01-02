@@ -1918,6 +1918,20 @@ body {
   cursor: pointer;
 }
 
+.ewallet-provider-row.selected {
+  border-color: var(--primary);
+  background: #e3f2fd;
+  box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.15);
+}
+
+.ewallet-checkout {
+  margin-top: 16px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
 .ewallet-provider-icon {
   width: 52px;
   height: 52px;

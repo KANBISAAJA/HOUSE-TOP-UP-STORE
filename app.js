@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102j';           // Nama file QRIS
-const ASSET_V = '20270102j';
+const QRIS_IMAGE = 'qris.jpg?v=20270102k';           // Nama file QRIS
+const ASSET_V = '20270102k';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -727,15 +727,21 @@ function renderSearchPage(container) {
 }
 
 // ===== Open Product Modal =====
-function openProduct(product, type, options) {
+function renderCheckoutForm(target, product, type, options) {
+  if (!target) return;
+  const selectedProvider = options && options.provider ? String(options.provider) : '';
+  const inline = !!(options && options.inline);
+  const preservePhone = options && options.preservePhone ? String(options.preservePhone) : '';
   currentProduct = { ...product, type };
   selectedDenom = null;
   selectedPay = null;
   pendingOrderId = null;
-  const selectedProvider = options && options.provider ? String(options.provider) : '';
 
-  const isGame = type === 'game';  const needsProvider = type === 'ewallet' || type === 'pulsa';
+  const isGame = type === 'game';
+  const needsProvider = type === 'ewallet' || type === 'pulsa';
   const needsId = type === 'game' || type === 'ewallet' || type === 'pulsa';
+  const headerName = inline && selectedProvider ? selectedProvider : product.name;
+  const headerSub = isGame ? 'Top Up Diamonds / UC / Points' : 'Top Up Saldo';
 
   let html = `
     <div class="product-header">
@@ -743,8 +749,8 @@ function openProduct(product, type, options) {
         ${product.icon || '🎮'}
       </div>
       <div>
-        <h3>${product.name}</h3>
-        <p>${isGame ? 'Top Up Diamonds / UC / Points' : 'Top Up Saldo'}</p>
+        <h3>${headerName}</h3>
+        <p>${headerSub}</p>
       </div>
       <button type="button" class="product-share-btn" id="btn-share-product" aria-label="Bagikan produk" title="Bagikan">
         <i class="fas fa-share-alt"></i>
@@ -752,8 +758,10 @@ function openProduct(product, type, options) {
     </div>
   `;
 
-  if (needsProvider && product.providers) {
+  if (needsProvider && product.providers && !inline) {
     html += `<div id="provider-picker-slot"></div>`;
+  } else if (needsProvider && selectedProvider) {
+    html += `<input type="hidden" id="provider-select" value="${selectedProvider.replace(/"/g, '')}" />`;
   }
 
   if (needsId) {
@@ -814,43 +822,50 @@ function openProduct(product, type, options) {
     <button type="button" class="btn-secondary" id="btn-product-cs" style="margin-top:8px;">Hubungi CS</button>
   `;
 
-  document.getElementById('product-detail').innerHTML = html;
-  const productIconEl = document.querySelector('#product-detail .product-icon');
-  if (productIconEl) fillAppIcon(productIconEl, productIconSrc(product), product.name, product.icon || '🎮');
-  const providerSlot = document.getElementById('provider-picker-slot');
+  target.innerHTML = html;
+  const productIconEl = target.querySelector('.product-icon');
+  const iconSrc = inline && selectedProvider ? (PROVIDER_ICONS[selectedProvider] || '') : productIconSrc(product);
+  if (productIconEl) fillAppIcon(productIconEl, iconSrc, headerName, product.icon || '🎮');
+  const providerSlot = target.querySelector('#provider-picker-slot');
   if (providerSlot && needsProvider && product.providers) {
     providerSlot.replaceWith(renderProviderPicker(product, selectedProvider));
   }
-  openModal('modal-product');
+  const phoneInput = target.querySelector('#user-id-input');
+  if (phoneInput && preservePhone) phoneInput.value = preservePhone;
 
-  // Events
-  document.querySelectorAll('.denom-item').forEach(el => {
-    el.addEventListener('click', () => {
-      document.querySelectorAll('.denom-item').forEach(e => e.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedDenom = product.denoms.find(d => d.id === el.dataset.id);
+  target.querySelectorAll('.denom-item').forEach(item => {
+    item.addEventListener('click', () => {
+      target.querySelectorAll('.denom-item').forEach(e => e.classList.remove('selected'));
+      item.classList.add('selected');
+      selectedDenom = product.denoms.find(d => d.id === item.dataset.id);
       updateSummary();
     });
   });
 
-  document.getElementById('btn-order').addEventListener('click', showQRIS);
+  const orderBtn = target.querySelector('#btn-order');
+  if (orderBtn) orderBtn.addEventListener('click', showQRIS);
 
-  const productCsBtn = document.getElementById('btn-product-cs');
+  const productCsBtn = target.querySelector('#btn-product-cs');
   if (productCsBtn) {
     productCsBtn.addEventListener('click', () => openHubungiCsWhatsApp());
   }
 
-  const shareProductBtn = document.getElementById('btn-share-product');
+  const shareProductBtn = target.querySelector('#btn-share-product');
   if (shareProductBtn) {
     shareProductBtn.addEventListener('click', () => shareProduct(product));
   }
 
-  const loginCheckoutBtn = document.getElementById('btn-login-checkout');
+  const loginCheckoutBtn = target.querySelector('#btn-login-checkout');
   if (loginCheckoutBtn) {
     loginCheckoutBtn.addEventListener('click', () => openModal('modal-login'));
   }
 
   refreshCheckoutMembership();
+}
+
+function openProduct(product, type, options) {
+  renderCheckoutForm(document.getElementById('product-detail'), product, type, options);
+  openModal('modal-product');
 }
 
 function isMember() {
@@ -900,7 +915,8 @@ function bindPaidButton(orderId) {
       return;
     }
     openWhatsApp(paidWhatsAppMessage(order));
-    closeModal('modal-product');
+    const productModal = document.getElementById('modal-product');
+    if (productModal && productModal.classList.contains('active')) closeModal('modal-product');
     showToast('Silakan kirim pesan di WhatsApp');
     refreshRiwayatIfVisible();
   };
@@ -1975,10 +1991,49 @@ function renderEwalletPage(container) {
     row.appendChild(icon);
     row.appendChild(info);
     row.appendChild(arrow);
-    row.addEventListener('click', () => openProduct(EWALLET, 'ewallet', { provider: name }));
+    row.addEventListener('click', () => selectEwalletProvider(name));
     list.appendChild(row);
   });
   container.appendChild(list);
+
+  const checkout = el('div', 'ewallet-checkout hidden');
+  checkout.id = 'ewallet-checkout';
+  container.appendChild(checkout);
+}
+
+function selectEwalletProvider(name) {
+  const list = document.querySelector('.ewallet-provider-list');
+  const checkout = document.getElementById('ewallet-checkout');
+  if (!list || !checkout) return;
+
+  list.querySelectorAll('.ewallet-provider-row').forEach(row => {
+    row.classList.toggle('selected', row.dataset.provider === name);
+  });
+
+  const phoneInput = document.getElementById('user-id-input');
+  const preservePhone = phoneInput ? phoneInput.value : '';
+  const qrisSection = document.getElementById('qris-section');
+  const qrisVisible = qrisSection && qrisSection.style.display !== 'none';
+  const providerField = document.getElementById('provider-select');
+  const formReady = checkout.dataset.ready === '1' && providerField && !qrisVisible;
+
+  if (formReady) {
+    providerField.value = name;
+    const title = checkout.querySelector('.product-header h3');
+    if (title) title.textContent = name;
+    const icon = checkout.querySelector('.product-icon');
+    if (icon) fillAppIcon(icon, PROVIDER_ICONS[name] || '', name, name.charAt(0));
+  } else {
+    checkout.classList.remove('hidden');
+    checkout.dataset.ready = '1';
+    renderCheckoutForm(checkout, EWALLET, 'ewallet', {
+      provider: name,
+      inline: true,
+      preservePhone: preservePhone,
+    });
+  }
+
+  checkout.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function applyRouteFromLocation() {
