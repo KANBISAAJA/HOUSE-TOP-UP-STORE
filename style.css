@@ -360,6 +360,11 @@ body {
 .produk-img.pulsa { background: linear-gradient(135deg, #00acc1, #26c6da); }
 .produk-img.token { background: linear-gradient(135deg, #f9a825, #ffca28); }
 
+.produk-img.ewallet > i,
+.produk-img.pulsa > i {
+  display: none;
+}
+
 .produk-img .logos {
   position: absolute;
   top: 6px;
@@ -375,6 +380,25 @@ body {
   font-size: 8px;
   padding: 2px 5px;
   border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.produk-img .logos img {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  object-fit: cover;
+  display: block;
+}
+
+.produk-app-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
 }
 
 .produk-info {
@@ -681,6 +705,56 @@ body {
   justify-content: center;
   font-size: 28px;
   color: white;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.product-icon.has-app-icon,
+.search-result-icon.has-app-icon {
+  background: transparent;
+  padding: 0;
+}
+
+.app-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+.provider-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.provider-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  background: #fff;
+  color: var(--text);
+}
+
+.provider-chip img {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+  display: block;
+}
+
+.provider-chip.selected {
+  border-color: var(--primary);
+  background: #e3f2fd;
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .product-header h3 {
@@ -1606,6 +1680,52 @@ body {
   justify-content: center;
   font-size: 22px;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.admin-entry {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: none;
+  border: none;
+  color: var(--text-light);
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.admin-panel-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+.admin-panel-card h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.admin-link-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  word-break: break-all;
+  margin: 12px 0;
+}
+
+.admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#modal-admin-login {
+  z-index: 230;
 }
 
 .search-result-info {

@@ -1,10 +1,33 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
 const QRIS_IMAGE = 'qris.jpg';           // Nama file QRIS
+const ASSET_V = '20270102f';
+const ADMIN_USERNAME = 'admin';
+const ADMIN_PASSWORD = 'admin';
+const ADMIN_SALT = 'HTU-STATUS-2027';
+const ADMIN_SESSION_KEY = 'rumah_topup_admin';
+
+function iconAsset(file) {
+  return 'assets/icons/' + file + '?v=' + ASSET_V;
+}
+
+const PROVIDER_ICONS = {
+  DANA: iconAsset('dana.png'),
+  OVO: iconAsset('ovo.png'),
+  GoPay: iconAsset('gopay.png'),
+  ShopeePay: iconAsset('shopeepay.png'),
+  LinkAja: iconAsset('linkaja.png'),
+  Telkomsel: iconAsset('telkomsel.png'),
+  XL: iconAsset('xl.png'),
+  Indosat: iconAsset('indosat.png'),
+  Tri: iconAsset('tri.png'),
+  Smartfren: iconAsset('smartfren.png'),
+  Axis: iconAsset('axis.png'),
+};
 
 // ===== Data =====
 const GAMES = [
-  { id: 'mlbb', name: 'Mobile Legends', short: 'MLBB', icon: '⚔️', class: 'mlbb', denoms: [
+  { id: 'mlbb', name: 'Mobile Legends', short: 'MLBB', icon: '⚔️', iconSrc: iconAsset('mlbb.webp'), class: 'mlbb', denoms: [
     { id: 'ml-86', name: '86 Diamonds', price: 20000, old: 22000 },
     { id: 'ml-172', name: '172 Diamonds', price: 40000, old: 44000 },
     { id: 'ml-257', name: '257 Diamonds', price: 58000, old: 65000 },
@@ -14,7 +37,7 @@ const GAMES = [
     { id: 'ml-706', name: '706 Diamonds', price: 155000, old: 172000 },
     { id: 'ml-1050', name: '1050 Diamonds', price: 230000, old: 255000 },
   ]},
-  { id: 'ff', name: 'Free Fire', short: 'FF', icon: '🔥', class: 'ff', denoms: [
+  { id: 'ff', name: 'Free Fire', short: 'FF', icon: '🔥', iconSrc: iconAsset('ff.webp'), class: 'ff', denoms: [
     { id: 'ff-70', name: '70 Diamonds', price: 10000, old: 12000 },
     { id: 'ff-140', name: '140 Diamonds', price: 20000, old: 23000 },
     { id: 'ff-355', name: '355 Diamonds', price: 48000, old: 55000 },
@@ -22,25 +45,25 @@ const GAMES = [
     { id: 'ff-1450', name: '1450 Diamonds', price: 190000, old: 215000 },
     { id: 'ff-2180', name: '2180 Diamonds', price: 280000, old: 320000 },
   ]},
-  { id: 'pubg', name: 'PUBG Mobile', short: 'PUBG', icon: '🎯', class: 'pubg', denoms: [
+  { id: 'pubg', name: 'PUBG Mobile', short: 'PUBG', icon: '🎯', iconSrc: iconAsset('pubg.webp'), class: 'pubg', denoms: [
     { id: 'pubg-60', name: '60 UC', price: 15000, old: 17000 },
     { id: 'pubg-325', name: '325 UC', price: 70000, old: 80000 },
     { id: 'pubg-660', name: '660 UC', price: 140000, old: 155000 },
     { id: 'pubg-1800', name: '1800 UC', price: 370000, old: 410000 },
   ]},
-  { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: '🌟', class: 'genshin', denoms: [
+  { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: '🌟', iconSrc: iconAsset('genshin.webp'), class: 'genshin', denoms: [
     { id: 'gi-60', name: '60 Genesis Crystal', price: 16000, old: 18000 },
     { id: 'gi-300', name: '300 Genesis Crystal', price: 79000, old: 89000 },
     { id: 'gi-980', name: '980 Genesis Crystal', price: 249000, old: 279000 },
     { id: 'gi-1980', name: '1980 Genesis Crystal', price: 479000, old: 529000 },
   ]},
-  { id: 'valorant', name: 'Valorant', short: 'Valorant', icon: '🔫', class: 'valorant', denoms: [
+  { id: 'valorant', name: 'Valorant', short: 'Valorant', icon: '🔫', iconSrc: iconAsset('valorant.webp'), class: 'valorant', denoms: [
     { id: 'val-125', name: '125 Points', price: 15000, old: 17000 },
     { id: 'val-420', name: '420 Points', price: 50000, old: 55000 },
     { id: 'val-700', name: '700 Points', price: 80000, old: 90000 },
     { id: 'val-1375', name: '1375 Points', price: 150000, old: 170000 },
   ]},
-  { id: 'codm', name: 'Call of Duty Mobile', short: 'CODM', icon: '💣', class: 'codm', denoms: [
+  { id: 'codm', name: 'Call of Duty Mobile', short: 'CODM', icon: '💣', iconSrc: iconAsset('codm.webp'), class: 'codm', denoms: [
     { id: 'codm-80', name: '80 CP', price: 15000, old: 17000 },
     { id: 'codm-400', name: '400 CP', price: 70000, old: 80000 },
     { id: 'codm-800', name: '800 CP', price: 140000, old: 155000 },
@@ -83,6 +106,7 @@ const TOKEN = {
   id: 'token',
   name: 'Token PLN',
   icon: '⚡',
+  iconSrc: iconAsset('pln.png'),
   class: 'token',
   denoms: [
     { id: 't-20', name: 'Rp20.000', price: 20500 },
@@ -104,6 +128,11 @@ let currentProduct = null;
 let pendingOrderId = null;
 let currentHistoryTab = 'Belum Dibayar';
 let cancelOrderId = null;
+let adminLoggedIn = false;
+let generatedStatusLink = '';
+let generatedStatusInvoice = '';
+let generatedStatusKind = '';
+let generatedCustomerWa = '';
 
 const ORDER_STATUSES = ['Belum Dibayar', 'Diproses', 'Selesai', 'Dibatalkan'];
 const HISTORY_KEY = 'rumah_topup_history';
@@ -140,7 +169,86 @@ function el(tag, className, text) {
 }
 
 function isAdminMode() {
-  return new URLSearchParams(window.location.search).get('admin') === '1';
+  return adminLoggedIn;
+}
+
+function loadAdminSession() {
+  adminLoggedIn = localStorage.getItem(ADMIN_SESSION_KEY) === '1';
+}
+
+function setAdminSession(on) {
+  adminLoggedIn = !!on;
+  if (adminLoggedIn) localStorage.setItem(ADMIN_SESSION_KEY, '1');
+  else localStorage.removeItem(ADMIN_SESSION_KEY);
+}
+
+function simpleStatusHash(invoice, status) {
+  const raw = String(invoice) + String(status) + ADMIN_SALT;
+  let hash = 5381;
+  for (let i = 0; i < raw.length; i++) {
+    hash = ((hash << 5) + hash) + raw.charCodeAt(i);
+    hash |= 0;
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function siteBaseUrl() {
+  return window.location.origin + window.location.pathname;
+}
+
+function buildStatusLink(invoice, status) {
+  const token = simpleStatusHash(invoice, status);
+  return siteBaseUrl() + '?order=' + encodeURIComponent(invoice) + '&status=' + encodeURIComponent(status) + '&t=' + encodeURIComponent(token);
+}
+
+function fillAppIcon(container, src, alt, fallback) {
+  container.replaceChildren();
+  if (src) {
+    container.classList.add('has-app-icon');
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = alt || '';
+    img.className = 'app-icon-img';
+    container.appendChild(img);
+  } else {
+    container.classList.remove('has-app-icon');
+    container.textContent = fallback || '';
+  }
+}
+
+function productIconSrc(product) {
+  return product && product.iconSrc ? product.iconSrc : '';
+}
+
+function renderProviderPicker(product) {
+  const wrap = el('div', 'form-group');
+  wrap.appendChild(el('label', '', 'Pilih Provider'));
+  const hidden = document.createElement('input');
+  hidden.type = 'hidden';
+  hidden.id = 'provider-select';
+  hidden.value = (product.providers && product.providers[0]) || '';
+  wrap.appendChild(hidden);
+  const chips = el('div', 'provider-chips');
+  (product.providers || []).forEach((name, index) => {
+    const btn = el('button', 'provider-chip' + (index === 0 ? ' selected' : ''));
+    btn.type = 'button';
+    const src = PROVIDER_ICONS[name];
+    if (src) {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      btn.appendChild(img);
+    }
+    btn.appendChild(document.createTextNode(name));
+    btn.addEventListener('click', () => {
+      hidden.value = name;
+      chips.querySelectorAll('.provider-chip').forEach(chip => chip.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+    chips.appendChild(btn);
+  });
+  wrap.appendChild(chips);
+  return wrap;
 }
 
 function saveHistory() {
@@ -325,6 +433,7 @@ function getSearchCatalog() {
     short: game.short,
     category: 'Game',
     icon: game.icon || '🎮',
+    iconSrc: game.iconSrc || '',
     keywords: [game.name, game.short, game.id, 'game', 'top up'].concat(
       (game.denoms || []).map(d => d.name)
     ),
@@ -364,6 +473,7 @@ function getSearchCatalog() {
     short: 'Token PLN',
     category: 'Token PLN',
     icon: TOKEN.icon || '⚡',
+    iconSrc: TOKEN.iconSrc || '',
     keywords: ['token', 'pln', 'listrik', 'token listrik', TOKEN.name].concat(
       (TOKEN.denoms || []).map(d => d.name)
     ),
@@ -407,7 +517,8 @@ function renderSearchResults(resultsEl, query) {
     row.dataset.id = item.id;
     row.dataset.type = item.type;
 
-    const icon = el('div', 'search-result-icon', item.icon);
+    const icon = el('div', 'search-result-icon');
+    fillAppIcon(icon, item.iconSrc, item.name, item.icon);
     const info = el('div', 'search-result-info');
     info.appendChild(el('h4', '', item.name));
     info.appendChild(el('p', '', item.category));
@@ -483,14 +594,7 @@ function openProduct(product, type) {
   `;
 
   if (needsProvider && product.providers) {
-    html += `
-      <div class="form-group">
-        <label>Pilih Provider</label>
-        <select id="provider-select">
-          ${product.providers.map(p => `<option value="${p}">${p}</option>`).join('')}
-        </select>
-      </div>
-    `;
+    html += `<div id="provider-picker-slot"></div>`;
   }
 
   if (needsId) {
@@ -550,6 +654,12 @@ function openProduct(product, type) {
   `;
 
   document.getElementById('product-detail').innerHTML = html;
+  const productIconEl = document.querySelector('#product-detail .product-icon');
+  if (productIconEl) fillAppIcon(productIconEl, productIconSrc(product), product.name, product.icon || '🎮');
+  const providerSlot = document.getElementById('provider-picker-slot');
+  if (providerSlot && needsProvider && product.providers) {
+    providerSlot.replaceWith(renderProviderPicker(product));
+  }
   openModal('modal-product');
 
   // Events
@@ -663,7 +773,7 @@ function openOrderPayment(order) {
   }
 
   const found = findProductByOrder(order);
-  currentProduct = found ? { ...found.product, type: found.type } : { name: order.product, icon: '🎮', type: order.productType || 'game', denoms: [] };
+  currentProduct = found ? { ...found.product, type: found.type } : { name: order.product, icon: '🎮', iconSrc: '', type: order.productType || 'game', denoms: [] };
   selectedDenom = { id: order.denomId, name: order.denom, price: order.price };
   pendingOrderId = order.id;
 
@@ -673,7 +783,7 @@ function openOrderPayment(order) {
   const header = el('div', 'product-header');
   const icon = el('div', 'product-icon');
   icon.style.background = 'linear-gradient(135deg, #1e88e5, #42a5f5)';
-  icon.textContent = currentProduct.icon || '🎮';
+  fillAppIcon(icon, productIconSrc(currentProduct), currentProduct.name, currentProduct.icon || '🎮');
   const headerText = document.createElement('div');
   headerText.appendChild(el('h3', '', order.product));
   headerText.appendChild(el('p', '', 'Lanjutkan pembayaran QRIS'));
@@ -978,6 +1088,232 @@ function openCancelConfirm(orderId) {
   openModal('modal-cancel-confirm');
 }
 
+function appendAdminAccountControls(container) {
+  if (!container) return;
+  if (adminLoggedIn) {
+    const panelBtn = el('button', 'btn-primary', 'Panel Admin');
+    panelBtn.type = 'button';
+    panelBtn.style.marginTop = '12px';
+    panelBtn.addEventListener('click', () => showAdminPanel());
+    container.appendChild(panelBtn);
+
+    const logoutBtn = el('button', 'admin-entry', 'Keluar Admin');
+    logoutBtn.type = 'button';
+    logoutBtn.addEventListener('click', () => {
+      setAdminSession(false);
+      showToast('Keluar dari mode admin');
+      showPage('akun');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const akunNav = document.querySelector('[data-page="akun"]');
+      if (akunNav) akunNav.classList.add('active');
+    });
+    container.appendChild(logoutBtn);
+    return;
+  }
+
+  const loginLink = el('button', 'admin-entry', 'Masuk Admin');
+  loginLink.type = 'button';
+  loginLink.addEventListener('click', () => openModal('modal-admin-login'));
+  container.appendChild(loginLink);
+}
+
+function showAdminPanel() {
+  if (!adminLoggedIn) {
+    openModal('modal-admin-login');
+    return;
+  }
+
+  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo');
+  const existingPage = document.getElementById('dynamic-page');
+  if (existingPage) existingPage.remove();
+  mainSections.forEach(s => s.classList.add('hidden'));
+
+  const container = document.createElement('div');
+  container.id = 'dynamic-page';
+  container.className = 'page-content active';
+  document.querySelector('.header').after(container);
+
+  const card = el('div', 'admin-panel-card');
+  card.appendChild(el('h3', '', 'Panel Admin'));
+
+  const invoiceGroup = el('div', 'form-group');
+  invoiceGroup.appendChild(el('label', '', 'Nomor Invoice'));
+  const invoiceInput = document.createElement('input');
+  invoiceInput.type = 'text';
+  invoiceInput.id = 'admin-invoice';
+  invoiceInput.placeholder = 'HTU-20270102-XXXX';
+  invoiceInput.autocomplete = 'off';
+  invoiceGroup.appendChild(invoiceInput);
+  card.appendChild(invoiceGroup);
+
+  const waGroup = el('div', 'form-group');
+  waGroup.appendChild(el('label', '', 'WhatsApp Customer (opsional)'));
+  const waInput = document.createElement('input');
+  waInput.type = 'text';
+  waInput.id = 'admin-customer-wa';
+  waInput.placeholder = '08xxxxxxxxxx';
+  waInput.autocomplete = 'off';
+  waGroup.appendChild(waInput);
+  card.appendChild(waGroup);
+
+  const actions = el('div', 'admin-actions');
+  const doneBtn = el('button', 'btn-primary', 'Tandai Selesai');
+  doneBtn.type = 'button';
+  const cancelBtn = el('button', 'btn-danger-outline', 'Batalkan');
+  cancelBtn.type = 'button';
+  actions.appendChild(doneBtn);
+  actions.appendChild(cancelBtn);
+  card.appendChild(actions);
+
+  const result = el('div', '');
+  result.id = 'admin-link-result';
+  card.appendChild(result);
+  container.appendChild(card);
+
+  const logoutBtn = el('button', 'admin-entry', 'Keluar Admin');
+  logoutBtn.type = 'button';
+  logoutBtn.addEventListener('click', () => {
+    setAdminSession(false);
+    showToast('Keluar dari mode admin');
+    showPage('akun');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const akunNav = document.querySelector('[data-page="akun"]');
+    if (akunNav) akunNav.classList.add('active');
+  });
+  container.appendChild(logoutBtn);
+
+  const generate = (status) => {
+    const invoice = invoiceInput.value.trim();
+    if (!invoice) {
+      showToast('Isi nomor invoice terlebih dahulu');
+      return;
+    }
+    generatedStatusInvoice = invoice;
+    generatedStatusKind = status;
+    generatedCustomerWa = waInput.value.trim();
+    generatedStatusLink = buildStatusLink(invoice, status);
+    renderAdminLinkResult(result);
+  };
+
+  doneBtn.addEventListener('click', () => generate('selesai'));
+  cancelBtn.addEventListener('click', () => generate('dibatalkan'));
+
+  if (generatedStatusLink) renderAdminLinkResult(result);
+}
+
+function renderAdminLinkResult(result) {
+  result.replaceChildren();
+  if (!generatedStatusLink) return;
+
+  result.appendChild(el('div', 'admin-link-box', generatedStatusLink));
+
+  const waBtn = el('button', 'btn-wa', 'Kirim ke Customer via WhatsApp');
+  waBtn.type = 'button';
+  waBtn.addEventListener('click', () => {
+    const label = generatedStatusKind === 'dibatalkan' ? 'DIBATALKAN' : 'SELESAI';
+    const message = 'Pesanan ' + generatedStatusInvoice + ' sudah ' + label + '. Klik link ini untuk memperbarui riwayat: ' + generatedStatusLink;
+    const digits = generatedCustomerWa.replace(/\D/g, '');
+    const waTarget = digits
+      ? (digits.startsWith('0') ? '62' + digits.slice(1) : digits)
+      : '';
+    const url = waTarget
+      ? 'https://wa.me/' + waTarget + '?text=' + encodeURIComponent(message)
+      : 'https://wa.me/?text=' + encodeURIComponent(message);
+    window.open(url, '_blank');
+  });
+  result.appendChild(waBtn);
+
+  const copyBtn = el('button', 'btn-secondary', 'Salin Link');
+  copyBtn.type = 'button';
+  copyBtn.style.marginTop = '8px';
+  copyBtn.addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(generatedStatusLink);
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = generatedStatusLink;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+      }
+      showToast('Link disalin');
+    } catch (e) {
+      showToast('Gagal menyalin link');
+    }
+  });
+  result.appendChild(copyBtn);
+}
+
+function cleanStatusQuery() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('order');
+  url.searchParams.delete('status');
+  url.searchParams.delete('t');
+  const next = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '') + url.hash;
+  window.history.replaceState({}, '', next);
+}
+
+function applyCustomerStatusLink() {
+  const params = new URLSearchParams(window.location.search);
+  const invoice = (params.get('order') || '').trim();
+  const status = (params.get('status') || '').trim().toLowerCase();
+  const token = (params.get('t') || '').trim();
+  if (!invoice && !status && !token) return false;
+  if (!invoice || !status || !token) {
+    showToast('Link status tidak lengkap');
+    cleanStatusQuery();
+    return true;
+  }
+  if (status !== 'selesai' && status !== 'dibatalkan') {
+    showToast('Link status tidak valid');
+    cleanStatusQuery();
+    return true;
+  }
+  if (simpleStatusHash(invoice, status) !== token) {
+    showToast('Link status tidak valid');
+    cleanStatusQuery();
+    return true;
+  }
+
+  const order = history.find(item => item.id === invoice);
+  if (!order) {
+    showToast('Pesanan tidak ditemukan di perangkat ini. Buka link ini di HP yang dipakai saat memesan.');
+    cleanStatusQuery();
+    return true;
+  }
+
+  if (status === 'selesai') {
+    if (order.status !== 'Diproses') {
+      showToast(order.status === 'Selesai' ? 'Pesanan ini sudah selesai' : 'Pesanan ini belum bisa ditandai selesai');
+      currentHistoryTab = order.status;
+    } else {
+      order.status = 'Selesai';
+      saveHistory();
+      currentHistoryTab = 'Selesai';
+      showToast('Pesanan ditandai selesai');
+    }
+  } else {
+    if (order.status !== 'Belum Dibayar' && order.status !== 'Diproses') {
+      showToast(order.status === 'Dibatalkan' ? 'Pesanan ini sudah dibatalkan' : 'Pesanan ini tidak dapat dibatalkan');
+      currentHistoryTab = order.status;
+    } else {
+      order.status = 'Dibatalkan';
+      saveHistory();
+      currentHistoryTab = 'Dibatalkan';
+      showToast('Pesanan dibatalkan');
+    }
+  }
+
+  showPage('riwayat');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const riwayatNav = document.querySelector('[data-page="riwayat"]');
+  if (riwayatNav) riwayatNav.classList.add('active');
+  cleanStatusQuery();
+  return true;
+}
+
 function showPage(page) {
   // Hide main content sections for non-home
   const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo');
@@ -1013,6 +1349,7 @@ function showPage(page) {
       `;
       document.querySelector('.header').after(container);
       document.getElementById('btn-login-akun').addEventListener('click', () => openModal('modal-login'));
+      appendAdminAccountControls(container);
       return;
     }
 
@@ -1030,6 +1367,7 @@ function showPage(page) {
       </div>
     `;
     document.querySelector('.header').after(container);
+    appendAdminAccountControls(container);
     const nama = user.nama ? String(user.nama) : '';
     document.getElementById('akun-avatar').textContent = nama ? nama.charAt(0).toUpperCase() : '?';
     document.getElementById('akun-nama').textContent = nama;
@@ -1064,6 +1402,7 @@ document.addEventListener('DOMContentLoaded', () => {
     user = null;
     history = [];
   }
+  loadAdminSession();
   updateUserUI();
 
   // Game cards on homepage (static)
@@ -1178,6 +1517,23 @@ document.addEventListener('DOMContentLoaded', () => {
     closeModal('modal-cancel-confirm');
   });
 
+  const adminForm = document.getElementById('form-admin-login');
+  if (adminForm) {
+    adminForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = document.getElementById('admin-user').value.trim();
+      const password = document.getElementById('admin-pass').value;
+      if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
+        showToast('Username atau password admin salah');
+        return;
+      }
+      setAdminSession(true);
+      closeModal('modal-admin-login');
+      showToast('Berhasil masuk sebagai admin');
+      showAdminPanel();
+    });
+  }
+
   // Category buttons
   document.querySelectorAll('.cat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1214,4 +1570,10 @@ document.addEventListener('DOMContentLoaded', () => {
       showPage(item.dataset.page);
     });
   });
+
+  const handledStatusLink = applyCustomerStatusLink();
+  if (!handledStatusLink && new URLSearchParams(window.location.search).get('admin') === '1') {
+    if (adminLoggedIn) showAdminPanel();
+    else openModal('modal-admin-login');
+  }
 });
