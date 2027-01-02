@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102k';           // Nama file QRIS
-const ASSET_V = '20270102k';
+const QRIS_IMAGE = 'qris.jpg?v=20270102l';           // Nama file QRIS
+const ASSET_V = '20270102l';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -103,6 +103,26 @@ const PULSA = {
 };
 
 const PAYMENTS = ['DANA', 'OVO', 'GoPay', 'QRIS', 'Transfer Bank', 'ShopeePay'];
+
+// Tambah metode baru cukup dengan menambah entri + file QR.
+const PAYMENT_METHODS = [
+  {
+    id: 'qris',
+    label: 'QRIS',
+    icon: '',
+    qr: 'qris.jpg',
+    hint: '',
+    scanTitle: 'Scan QRIS untuk Bayar',
+  },
+  {
+    id: 'gopay',
+    label: 'GoPay',
+    icon: 'assets/icons/gopay.png',
+    qr: 'assets/pay/gopay.jpg',
+    hint: 'Scan pakai aplikasi GoPay',
+    scanTitle: 'Scan GoPay untuk Bayar',
+  },
+];
 
 // ===== State =====
 let user = null;
@@ -403,19 +423,35 @@ function appendBantuanCsMenu(container) {
   }
 }
 
+function paymentAsset(path) {
+  if (!path) return '';
+  return path + (path.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
+}
+
+function getPaymentMethod(idOrLabel) {
+  const key = String(idOrLabel || '').trim().toLowerCase();
+  return PAYMENT_METHODS.find(method => method.id === key || method.label.toLowerCase() === key) || PAYMENT_METHODS[0];
+}
+
+function selectedPaymentMethod() {
+  return getPaymentMethod(selectedPay || 'qris');
+}
+
 function paidWhatsAppMessage(order) {
+  const method = getPaymentMethod(order.payment || 'QRIS');
   const cashbackLine = order.buyer === 'Member'
     ? `Cashback: ${formatRupiah(order.cashback || 0)}\n`
     : '';
   return (
     `Halo Admin HOUSE TOP UP STORE\n\n` +
-    `Saya sudah bayar via QRIS.\n\n` +
+    `Saya sudah bayar via ${method.label}.\n\n` +
     `Kode Pesanan: ${order.id}\n` +
     `Produk: ${order.product}\n` +
     `Nominal: ${order.denom}\n` +
     `Total: ${formatRupiah(order.price)}\n` +
     `ID Game: ${order.userId}\n` +
     `Pembeli: ${order.buyer}\n` +
+    `Metode Bayar: ${method.label}\n` +
     (order.buyer === 'Member' && order.memberWa ? `WA Member: ${order.memberWa}\n` : '') +
     cashbackLine +
     `\nMohon diproses. Terima kasih!`
@@ -561,7 +597,7 @@ function createOrderFromCheckout(userId, memberWa) {
     memberWa: isMember() ? String(memberWa || '') : '',
     createdAt: new Date().toISOString(),
     status: 'Belum Dibayar',
-    payment: 'QRIS',
+    payment: selectedPaymentMethod().label,
   };
   history.unshift(order);
   saveHistory();
@@ -734,7 +770,7 @@ function renderCheckoutForm(target, product, type, options) {
   const preservePhone = options && options.preservePhone ? String(options.preservePhone) : '';
   currentProduct = { ...product, type };
   selectedDenom = null;
-  selectedPay = null;
+  selectedPay = 'qris';
   pendingOrderId = null;
 
   const isGame = type === 'game';
@@ -806,10 +842,17 @@ function renderCheckoutForm(target, product, type, options) {
       <input type="tel" id="member-wa-input" placeholder="08xxxxxxxxxx" />
     </div>
 
+    <div class="payment-methods" id="payment-methods">
+      <h4>Metode Pembayaran</h4>
+      <div class="pay-options" id="pay-options"></div>
+    </div>
+
     <div id="qris-section" style="display:none; text-align:center; margin-top:16px;">
-      <h4 style="margin-bottom:10px;">Scan QRIS untuk Bayar</h4>
+      <h4 id="pay-scan-title" style="margin-bottom:10px;">Scan QRIS untuk Bayar</h4>
       <p id="qris-order-id"></p>
-      <img src="${QRIS_IMAGE}" alt="QRIS" style="width:100%; max-width:280px; border-radius:12px; border:1px solid #e2e8f0;" />
+      <div id="pay-method-brand" class="pay-method-brand" hidden></div>
+      <img id="pay-qr-image" src="${QRIS_IMAGE}" alt="QRIS" style="width:100%; max-width:280px; border-radius:12px; border:1px solid #e2e8f0;" />
+      <p id="pay-method-hint" class="pay-method-hint" hidden></p>
       <p style="font-size:12px; color:#64748b; margin-top:8px;">
         Transfer sesuai nominal di atas, lalu klik tombol di bawah.
       </p>
@@ -818,7 +861,7 @@ function renderCheckoutForm(target, product, type, options) {
       </button>
     </div>
 
-    <button class="btn-primary" id="btn-order" disabled style="margin-top:12px;">Lanjut Bayar QRIS</button>
+    <button class="btn-primary" id="btn-order" disabled style="margin-top:12px;">Lanjut Bayar</button>
     <button type="button" class="btn-secondary" id="btn-product-cs" style="margin-top:8px;">Hubungi CS</button>
   `;
 
@@ -841,6 +884,8 @@ function renderCheckoutForm(target, product, type, options) {
       updateSummary();
     });
   });
+
+  renderPaymentMethodOptions(target.querySelector('#pay-options'));
 
   const orderBtn = target.querySelector('#btn-order');
   if (orderBtn) orderBtn.addEventListener('click', showQRIS);
@@ -922,6 +967,74 @@ function bindPaidButton(orderId) {
   };
 }
 
+function renderPaymentMethodOptions(container) {
+  if (!container) return;
+  container.replaceChildren();
+  PAYMENT_METHODS.forEach(method => {
+    const btn = el('button', 'pay-option' + (selectedPaymentMethod().id === method.id ? ' selected' : ''));
+    btn.type = 'button';
+    btn.dataset.payId = method.id;
+    if (method.icon) {
+      const img = document.createElement('img');
+      img.src = paymentAsset(method.icon);
+      img.alt = '';
+      btn.appendChild(img);
+    }
+    btn.appendChild(document.createTextNode(method.label));
+    btn.addEventListener('click', () => selectPaymentMethod(method.id));
+    container.appendChild(btn);
+  });
+}
+
+function selectPaymentMethod(id) {
+  selectedPay = getPaymentMethod(id).id;
+  document.querySelectorAll('#pay-options .pay-option').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.payId === selectedPay);
+  });
+  applySelectedPaymentToQrSection();
+  if (pendingOrderId) {
+    const order = findOrder(pendingOrderId);
+    if (order && order.status === 'Belum Dibayar') {
+      order.payment = selectedPaymentMethod().label;
+      saveHistory();
+    }
+  }
+}
+
+function applySelectedPaymentToQrSection() {
+  const method = selectedPaymentMethod();
+  const title = document.getElementById('pay-scan-title');
+  const img = document.getElementById('pay-qr-image');
+  const hint = document.getElementById('pay-method-hint');
+  const brand = document.getElementById('pay-method-brand');
+  if (title) title.textContent = method.scanTitle || ('Scan ' + method.label + ' untuk Bayar');
+  if (img) {
+    img.src = paymentAsset(method.qr);
+    img.alt = method.label;
+  }
+  if (hint) {
+    if (method.hint) {
+      hint.hidden = false;
+      hint.textContent = method.hint;
+    } else {
+      hint.hidden = true;
+      hint.textContent = '';
+    }
+  }
+  if (brand) {
+    brand.replaceChildren();
+    if (method.icon) {
+      brand.hidden = false;
+      const logo = document.createElement('img');
+      logo.src = paymentAsset(method.icon);
+      logo.alt = method.label;
+      brand.appendChild(logo);
+    } else {
+      brand.hidden = true;
+    }
+  }
+}
+
 function showQRIS() {
   const userIdInput = document.getElementById('user-id-input');
   const userId = userIdInput ? userIdInput.value.trim() : '';
@@ -951,6 +1064,7 @@ function showQRIS() {
 
   document.getElementById('qris-section').style.display = 'block';
   document.getElementById('btn-order').style.display = 'none';
+  applySelectedPaymentToQrSection();
   const orderIdEl = document.getElementById('qris-order-id');
   if (orderIdEl) orderIdEl.textContent = 'Kode Pesanan: ' + order.id;
 
@@ -979,6 +1093,7 @@ function openOrderPayment(order) {
   const found = findProductByOrder(order);
   currentProduct = found ? { ...found.product, type: found.type } : { name: order.product, icon: '🎮', iconSrc: '', type: order.productType || 'game', denoms: [] };
   selectedDenom = { id: order.denomId, name: order.denom, price: order.price };
+  selectedPay = getPaymentMethod(order.payment || 'QRIS').id;
   pendingOrderId = order.id;
 
   const detail = document.getElementById('product-detail');
@@ -1015,6 +1130,7 @@ function openOrderPayment(order) {
     ['Total Bayar', formatRupiah(order.price)],
   ];
   if (order.provider) rows.splice(3, 0, ['Provider', order.provider]);
+  rows.splice(rows.length - 1, 0, ['Metode Bayar', getPaymentMethod(order.payment || 'QRIS').label]);
   if (order.buyer === 'Member' && order.memberWa) rows.splice(rows.length - 1, 0, ['WA Member', order.memberWa]);
   if (order.buyer === 'Member') rows.splice(rows.length - 1, 0, ['Cashback', formatRupiah(order.cashback || 0)]);
   rows.forEach(([label, value]) => {
@@ -1025,15 +1141,32 @@ function openOrderPayment(order) {
   });
   detail.appendChild(summary);
 
+  const methods = el('div', 'payment-methods');
+  methods.id = 'payment-methods';
+  methods.appendChild(el('h4', '', 'Metode Pembayaran'));
+  const options = el('div', 'pay-options');
+  options.id = 'pay-options';
+  methods.appendChild(options);
+  detail.appendChild(methods);
+  renderPaymentMethodOptions(options);
+
   const qris = el('div', '');
   qris.id = 'qris-section';
   qris.style.textAlign = 'center';
   qris.style.marginTop = '16px';
-  qris.appendChild(el('h4', '', 'Scan QRIS untuk Bayar'));
+  const scanTitle = el('h4', '', 'Scan QRIS untuk Bayar');
+  scanTitle.id = 'pay-scan-title';
+  scanTitle.style.marginBottom = '10px';
+  qris.appendChild(scanTitle);
   const orderIdNote = el('p', '', 'Kode Pesanan: ' + order.id);
   orderIdNote.id = 'qris-order-id';
   qris.appendChild(orderIdNote);
+  const brand = el('div', 'pay-method-brand');
+  brand.id = 'pay-method-brand';
+  brand.hidden = true;
+  qris.appendChild(brand);
   const img = document.createElement('img');
+  img.id = 'pay-qr-image';
   img.src = QRIS_IMAGE;
   img.alt = 'QRIS';
   img.style.width = '100%';
@@ -1041,6 +1174,10 @@ function openOrderPayment(order) {
   img.style.borderRadius = '12px';
   img.style.border = '1px solid #e2e8f0';
   qris.appendChild(img);
+  const methodHint = el('p', 'pay-method-hint');
+  methodHint.id = 'pay-method-hint';
+  methodHint.hidden = true;
+  qris.appendChild(methodHint);
   const hint = el('p', '', 'Transfer sesuai nominal di atas, lalu klik tombol di bawah.');
   hint.style.fontSize = '12px';
   hint.style.color = '#64748b';
@@ -1052,6 +1189,7 @@ function openOrderPayment(order) {
   paidBtn.style.background = '#16a34a';
   qris.appendChild(paidBtn);
   detail.appendChild(qris);
+  applySelectedPaymentToQrSection();
 
   closeModal('modal-order-detail');
   openModal('modal-product');
@@ -1242,7 +1380,7 @@ function openOrderDetail(orderId) {
   if (order.buyer === 'Member' && order.memberWa) addDetailRow(list, 'WA Member', order.memberWa);
   if (order.buyer === 'Member') addDetailRow(list, 'Cashback', formatRupiah(order.cashback || 0));
   addDetailRow(list, 'Waktu', formatOrderDate(order.createdAt));
-  addDetailRow(list, 'Pembayaran', order.payment || 'QRIS');
+  addDetailRow(list, 'Metode Bayar', getPaymentMethod(order.payment || 'QRIS').label);
   addDetailRow(list, 'Status', order.status);
   body.appendChild(list);
 
@@ -1403,7 +1541,7 @@ function showAdminPanel() {
     return;
   }
 
-  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo');
+  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo, .home-features, .home-about');
   const existingPage = document.getElementById('dynamic-page');
   if (existingPage) existingPage.remove();
   mainSections.forEach(s => s.classList.add('hidden'));
@@ -2049,7 +2187,7 @@ function applyRouteFromLocation() {
 
 function showPage(page) {
   // Hide main content sections for non-home
-  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo');
+  const mainSections = document.querySelectorAll('.banner, .hero-banner, .saldo-section, .category-menu, .promo-text, .promo-box, .produk-harian, .game-section, .bottom-promo, .home-features, .home-about');
   const existingPage = document.getElementById('dynamic-page');
 
   if (existingPage) existingPage.remove();
@@ -2324,6 +2462,11 @@ document.addEventListener('DOMContentLoaded', () => {
       showPage(item.dataset.page);
     });
   });
+
+  const supportFeature = document.getElementById('feature-support');
+  if (supportFeature) {
+    supportFeature.addEventListener('click', () => openHubungiCsWhatsApp());
+  }
 
   const shareStoreBtn = document.getElementById('btn-share-store');
   if (shareStoreBtn) {
