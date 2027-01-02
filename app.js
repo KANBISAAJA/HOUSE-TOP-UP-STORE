@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102m';           // Nama file QRIS
-const ASSET_V = '20270102m';
+const QRIS_IMAGE = 'qris.jpg?v=20270102n';           // Nama file QRIS
+const ASSET_V = '20270102n';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -112,15 +112,15 @@ const PAYMENT_METHODS = [
     icon: '',
     qr: 'qris.jpg',
     hint: '',
-    scanTitle: 'Scan QRIS untuk Bayar',
+    scanTitle: 'Pindai QRIS untuk Bayar',
   },
   {
     id: 'gopay',
     label: 'GoPay',
     icon: 'assets/icons/gopay.png',
     qr: 'assets/pay/gopay.jpg',
-    hint: 'Scan pakai aplikasi GoPay',
-    scanTitle: 'Scan GoPay untuk Bayar',
+    hint: 'Pindai pakai aplikasi GoPay',
+    scanTitle: 'Pindai GoPay untuk Bayar',
   },
 ];
 
@@ -271,7 +271,7 @@ function productIconSrc(product) {
 
 function renderProviderPicker(product, selectedProvider) {
   const wrap = el('div', 'form-group');
-  wrap.appendChild(el('label', '', 'Pilih Provider'));
+  wrap.appendChild(el('label', '', 'Pilih Penyedia'));
   const hidden = document.createElement('input');
   hidden.type = 'hidden';
   hidden.id = 'provider-select';
@@ -380,7 +380,7 @@ function bantuanWhatsAppMessage() {
 }
 
 function hubungiCsWhatsAppMessage() {
-  return 'Halo CS HOUSE TOP UP STORE, saya ingin menghubungi customer service.';
+  return 'Halo layanan pelanggan HOUSE TOP UP STORE, saya ingin menghubungi layanan pelanggan.';
 }
 
 function openBantuanWhatsApp() {
@@ -411,7 +411,7 @@ function appendBantuanCsMenu(container) {
   const cs = document.createElement('div');
   cs.className = 'akun-menu-item';
   cs.id = 'akun-hubungi-cs';
-  cs.innerHTML = '<i class="fas fa-headset"></i> Hubungi CS';
+  cs.innerHTML = '<i class="fas fa-headset"></i> Hubungi Layanan';
   cs.addEventListener('click', () => openHubungiCsWhatsApp());
   menu.appendChild(cs);
 
@@ -449,10 +449,10 @@ function paidWhatsAppMessage(order) {
     `Produk: ${order.product}\n` +
     `Nominal: ${order.denom}\n` +
     `Total: ${formatRupiah(order.price)}\n` +
-    `ID Game: ${order.userId}\n` +
-    `Pembeli: ${order.buyer}\n` +
+    `ID Permainan: ${order.userId}\n` +
+    `Pembeli: ${buyerLabel(order.buyer)}\n` +
     `Metode Bayar: ${method.label}\n` +
-    (order.buyer === 'Member' && order.memberWa ? `WA Member: ${order.memberWa}\n` : '') +
+    (order.buyer === 'Member' && order.memberWa ? `WA Anggota: ${order.memberWa}\n` : '') +
     cashbackLine +
     `\nMohon diproses. Terima kasih!`
   );
@@ -475,11 +475,11 @@ function parseWhatsAppOrderMessage(text) {
   };
 
   result.code = normalizeOrderCode(readLabel(['Kode Pesanan', 'No\\. Pesanan', 'No\\. Invoice', 'Invoice']));
-  result.gameId = readLabel(['ID Game', 'ID / No', 'User ID / Player ID', 'User ID']);
+  result.gameId = readLabel(['ID Permainan', 'ID Game', 'ID / No', 'ID Pengguna / ID Pemain', 'User ID / Player ID', 'User ID']);
   const total = readLabel(['Total Bayar', 'Total', 'Nominal Harga', 'Harga']);
   const nominal = readLabel(['Nominal']);
   result.nominal = total || nominal;
-  result.wa = readLabel(['WA Member', 'WhatsApp Member']);
+  result.wa = readLabel(['WA Anggota', 'WA Member', 'WhatsApp Member']);
   return result;
 }
 
@@ -777,7 +777,7 @@ function renderCheckoutForm(target, product, type, options) {
   const needsProvider = type === 'ewallet' || type === 'pulsa';
   const needsId = type === 'game' || type === 'ewallet' || type === 'pulsa';
   const headerName = inline && selectedProvider ? selectedProvider : product.name;
-  const headerSub = isGame ? 'Top Up Diamonds / UC / Points' : 'Top Up Saldo';
+  const headerSub = isGame ? 'Top Up Diamond / UC / Poin' : 'Top Up Saldo';
 
   let html = `
     <div class="product-header">
@@ -801,7 +801,7 @@ function renderCheckoutForm(target, product, type, options) {
   }
 
   if (needsId) {
-    const label = type === 'game' ? 'User ID / Player ID' : 'Nomor HP / Akun';
+    const label = type === 'game' ? 'ID Pengguna / ID Pemain' : 'Nomor HP / Akun';
     const placeholder = type === 'game' ? 'Contoh: 123456789 (1234)' : '08xxxxxxxxxx';
     html += `
       <div class="input-id">
@@ -833,12 +833,12 @@ function renderCheckoutForm(target, product, type, options) {
     </div>
 
     <div class="member-hint" id="member-hint">
-      <p>Login sebagai member untuk dapat cashback</p>
+      <p>Masuk sebagai anggota untuk dapat cashback</p>
       <button type="button" class="btn-hint-login" id="btn-login-checkout">Masuk</button>
     </div>
 
     <div class="input-id" id="member-wa-wrap" style="display:none">
-      <label>Nomor WhatsApp Member</label>
+      <label>Nomor WhatsApp Anggota</label>
       <input type="tel" id="member-wa-input" placeholder="08xxxxxxxxxx" />
     </div>
 
@@ -848,13 +848,13 @@ function renderCheckoutForm(target, product, type, options) {
     </div>
 
     <div id="qris-section" style="display:none; text-align:center; margin-top:16px;">
-      <h4 id="pay-scan-title" style="margin-bottom:10px;">Scan QRIS untuk Bayar</h4>
+      <h4 id="pay-scan-title" style="margin-bottom:10px;">Pindai QRIS untuk Bayar</h4>
       <p id="qris-order-id"></p>
       <div id="pay-method-brand" class="pay-method-brand" hidden></div>
       <img id="pay-qr-image" src="${QRIS_IMAGE}" alt="QRIS" style="width:100%; max-width:280px; border-radius:12px; border:1px solid #e2e8f0;" />
       <p id="pay-method-hint" class="pay-method-hint" hidden></p>
       <p style="font-size:12px; color:#64748b; margin-top:8px;">
-        Transfer sesuai nominal di atas, lalu klik tombol di bawah.
+        Bayar sesuai nominal di atas, lalu klik tombol di bawah.
       </p>
       <button class="btn-primary" id="btn-sudah-bayar" style="margin-top:12px; background:#16a34a;">
         Konfirmasi
@@ -862,7 +862,7 @@ function renderCheckoutForm(target, product, type, options) {
     </div>
 
     <button class="btn-primary" id="btn-order" disabled style="margin-top:12px;">Lanjut Bayar</button>
-    <button type="button" class="btn-secondary" id="btn-product-cs" style="margin-top:8px;">Hubungi CS</button>
+    <button type="button" class="btn-secondary" id="btn-product-cs" style="margin-top:8px;">Hubungi Layanan</button>
   `;
 
   target.innerHTML = html;
@@ -913,6 +913,10 @@ function openProduct(product, type, options) {
   openModal('modal-product');
 }
 
+function buyerLabel(buyer) {
+  return buyer === 'Member' || buyer === 'Anggota' ? 'Anggota' : 'Tamu';
+}
+
 function isMember() {
   return !!user;
 }
@@ -936,7 +940,7 @@ function updateSummary() {
     summary.style.display = 'block';
     document.getElementById('sum-produk').textContent = selectedDenom.name;
     document.getElementById('sum-harga').textContent = formatRupiah(selectedDenom.price);
-    document.getElementById('sum-pembeli').textContent = isMember() ? 'Member' : 'Tamu';
+    document.getElementById('sum-pembeli').textContent = isMember() ? 'Anggota' : 'Tamu';
     const cashbackRow = document.getElementById('sum-cashback-row');
     const cashbackEl = document.getElementById('sum-cashback');
     if (isMember()) {
@@ -1007,7 +1011,7 @@ function applySelectedPaymentToQrSection() {
   const img = document.getElementById('pay-qr-image');
   const hint = document.getElementById('pay-method-hint');
   const brand = document.getElementById('pay-method-brand');
-  if (title) title.textContent = method.scanTitle || ('Scan ' + method.label + ' untuk Bayar');
+  if (title) title.textContent = method.scanTitle || ('Pindai ' + method.label + ' untuk Bayar');
   if (img) {
     img.src = paymentAsset(method.qr);
     img.alt = method.label;
@@ -1040,7 +1044,7 @@ function showQRIS() {
   const userId = userIdInput ? userIdInput.value.trim() : '';
 
   if (userIdInput && !userId) {
-    showToast('Harap isi User ID / Nomor terlebih dahulu');
+    showToast('Harap isi ID pengguna / nomor terlebih dahulu');
     return;
   }
 
@@ -1105,7 +1109,7 @@ function openOrderPayment(order) {
   fillAppIcon(icon, productIconSrc(currentProduct), currentProduct.name, currentProduct.icon || '🎮');
   const headerText = document.createElement('div');
   headerText.appendChild(el('h3', '', order.product));
-  headerText.appendChild(el('p', '', 'Lanjutkan pembayaran QRIS'));
+  headerText.appendChild(el('p', '', 'Lanjutkan pembayaran'));
   header.appendChild(icon);
   header.appendChild(headerText);
   const shareBtn = el('button', 'product-share-btn');
@@ -1126,12 +1130,12 @@ function openOrderPayment(order) {
     ['Produk', order.product],
     ['Nominal', order.denom],
     ['ID / No', order.userId],
-    ['Pembeli', order.buyer],
+    ['Pembeli', buyerLabel(order.buyer)],
     ['Total Bayar', formatRupiah(order.price)],
   ];
-  if (order.provider) rows.splice(3, 0, ['Provider', order.provider]);
+  if (order.provider) rows.splice(3, 0, ['Penyedia', order.provider]);
   rows.splice(rows.length - 1, 0, ['Metode Bayar', getPaymentMethod(order.payment || 'QRIS').label]);
-  if (order.buyer === 'Member' && order.memberWa) rows.splice(rows.length - 1, 0, ['WA Member', order.memberWa]);
+  if (order.buyer === 'Member' && order.memberWa) rows.splice(rows.length - 1, 0, ['WA Anggota', order.memberWa]);
   if (order.buyer === 'Member') rows.splice(rows.length - 1, 0, ['Cashback', formatRupiah(order.cashback || 0)]);
   rows.forEach(([label, value]) => {
     const row = el('div', 'row' + (label === 'Total Bayar' ? ' total' : ''));
@@ -1154,7 +1158,7 @@ function openOrderPayment(order) {
   qris.id = 'qris-section';
   qris.style.textAlign = 'center';
   qris.style.marginTop = '16px';
-  const scanTitle = el('h4', '', 'Scan QRIS untuk Bayar');
+  const scanTitle = el('h4', '', 'Pindai QRIS untuk Bayar');
   scanTitle.id = 'pay-scan-title';
   scanTitle.style.marginBottom = '10px';
   qris.appendChild(scanTitle);
@@ -1178,7 +1182,7 @@ function openOrderPayment(order) {
   methodHint.id = 'pay-method-hint';
   methodHint.hidden = true;
   qris.appendChild(methodHint);
-  const hint = el('p', '', 'Transfer sesuai nominal di atas, lalu klik tombol di bawah.');
+  const hint = el('p', '', 'Bayar sesuai nominal di atas, lalu klik tombol di bawah.');
   hint.style.fontSize = '12px';
   hint.style.color = '#64748b';
   hint.style.marginTop = '8px';
@@ -1238,7 +1242,7 @@ function updateUserUI() {
     setOpenSaldo(cashbackEl, cashbackCard, cashback);
     if (headerSaldo) headerSaldo.textContent = formatRupiah(cashback);
   } else {
-    setLockedSaldo(cashbackEl, cashbackCard, 'Login untuk dapat cashback');
+    setLockedSaldo(cashbackEl, cashbackCard, 'Masuk untuk dapat cashback');
     if (headerSaldo) {
       headerSaldo.replaceChildren();
       const lock = document.createElement('i');
@@ -1329,7 +1333,7 @@ function renderRiwayatPage(container) {
     const notice = el('div', 'order-card missing-order-card');
     notice.appendChild(el('div', 'order-card-name', 'Pesanan tidak ada di perangkat ini'));
     notice.appendChild(el('div', 'order-card-meta', 'Kode Pesanan: ' + info.code));
-    if (info.gameId) notice.appendChild(el('div', 'order-card-meta', 'ID Game: ' + info.gameId));
+    if (info.gameId) notice.appendChild(el('div', 'order-card-meta', 'ID Permainan: ' + info.gameId));
     if (info.nominal) notice.appendChild(el('div', 'order-card-meta', 'Nominal Harga: ' + info.nominal));
     notice.appendChild(el('div', 'order-note', 'Buka link ini di HP yang dipakai saat memesan untuk memperbarui status.'));
     container.appendChild(notice);
@@ -1372,12 +1376,12 @@ function openOrderDetail(orderId) {
   const list = el('div', 'order-detail-list');
   addDetailRow(list, 'Kode Pesanan', order.id);
   addDetailRow(list, 'Produk', order.product);
-  if (order.provider) addDetailRow(list, 'Provider', order.provider);
+  if (order.provider) addDetailRow(list, 'Penyedia', order.provider);
   addDetailRow(list, 'Nominal', order.denom);
   addDetailRow(list, 'ID / No', order.userId);
   addDetailRow(list, 'Harga', formatRupiah(order.price));
-  addDetailRow(list, 'Pembeli', order.buyer);
-  if (order.buyer === 'Member' && order.memberWa) addDetailRow(list, 'WA Member', order.memberWa);
+  addDetailRow(list, 'Pembeli', buyerLabel(order.buyer));
+  if (order.buyer === 'Member' && order.memberWa) addDetailRow(list, 'WA Anggota', order.memberWa);
   if (order.buyer === 'Member') addDetailRow(list, 'Cashback', formatRupiah(order.cashback || 0));
   addDetailRow(list, 'Waktu', formatOrderDate(order.createdAt));
   addDetailRow(list, 'Metode Bayar', getPaymentMethod(order.payment || 'QRIS').label);
@@ -1513,7 +1517,7 @@ function adminFormIsComplete(fields) {
     return false;
   }
   if (!fields.gameId) {
-    showToast('Isi ID Game terlebih dahulu');
+    showToast('Isi ID permainan terlebih dahulu');
     return false;
   }
   if (!fields.nominal) {
@@ -1580,7 +1584,7 @@ function showAdminPanel() {
   card.appendChild(invoiceGroup);
 
   const gameGroup = el('div', 'form-group');
-  gameGroup.appendChild(el('label', '', 'ID Game'));
+  gameGroup.appendChild(el('label', '', 'ID Permainan'));
   const gameInput = document.createElement('input');
   gameInput.type = 'text';
   gameInput.id = 'admin-game-id';
@@ -1600,7 +1604,7 @@ function showAdminPanel() {
   card.appendChild(nominalGroup);
 
   const waGroup = el('div', 'form-group');
-  waGroup.appendChild(el('label', '', 'WA Customer (khusus member)'));
+  waGroup.appendChild(el('label', '', 'WA Pelanggan (khusus anggota)'));
   const waInput = document.createElement('input');
   waInput.type = 'text';
   waInput.id = 'admin-customer-wa';
@@ -1631,7 +1635,7 @@ function showAdminPanel() {
   const search = document.createElement('input');
   search.type = 'search';
   search.id = 'admin-task-search';
-  search.placeholder = 'Cari kode atau ID game';
+  search.placeholder = 'Cari kode atau ID permainan';
   search.value = adminTaskQuery;
   search.autocomplete = 'off';
   listCard.appendChild(search);
@@ -1695,7 +1699,7 @@ function showAdminPanel() {
       wa: parsed.wa || waInput.value,
     });
     applyExistingTask();
-    showToast('Form terisi dari pesan WhatsApp');
+    showToast('Formulir terisi dari pesan WhatsApp');
   });
 
   saveBtn.addEventListener('click', () => {
@@ -1781,9 +1785,9 @@ function renderAdminTaskList(list, belumTab, selesaiTab, result) {
       top.appendChild(el('span', 'status-chip belum-dibayar', 'Belum Selesai'));
     }
     card.appendChild(top);
-    card.appendChild(el('div', 'order-card-meta', 'ID Game: ' + (task.gameId || '-')));
+    card.appendChild(el('div', 'order-card-meta', 'ID Permainan: ' + (task.gameId || '-')));
     card.appendChild(el('div', 'order-card-meta', 'Nominal: ' + (task.nominal || '-')));
-    if (task.wa) card.appendChild(el('div', 'order-card-meta', 'WA Member: ' + task.wa));
+    if (task.wa) card.appendChild(el('div', 'order-card-meta', 'WA Anggota: ' + task.wa));
     card.appendChild(el('div', 'order-card-meta', formatOrderDate(task.updatedAt || task.createdAt)));
 
     const actions = el('div', 'admin-task-actions');
@@ -1843,10 +1847,10 @@ function renderAdminLinkResult(result) {
     const label = generatedStatusKind === 'dibatalkan' ? 'DIBATALKAN' : 'SELESAI';
     const message =
       'Kode Pesanan: ' + generatedStatusInvoice + '\n' +
-      'ID Game: ' + (generatedStatusGameId || '-') + '\n' +
+      'ID Permainan: ' + (generatedStatusGameId || '-') + '\n' +
       'Nominal Harga: ' + (generatedStatusNominal || '-') + '\n' +
       'Status: ' + label + '\n\n' +
-      'Klik link ini untuk memperbarui riwayat: ' + generatedStatusLink;
+      'Klik tautan ini untuk memperbarui riwayat: ' + generatedStatusLink;
     const waTarget = normalizeWaNumber(generatedCustomerWa);
     const url = waTarget
       ? 'https://wa.me/' + waTarget + '?text=' + encodeURIComponent(message)
@@ -1855,7 +1859,7 @@ function renderAdminLinkResult(result) {
   });
   result.appendChild(waBtn);
 
-  const copyBtn = el('button', 'btn-secondary', 'Salin Link');
+  const copyBtn = el('button', 'btn-secondary', 'Salin Tautan');
   copyBtn.type = 'button';
   copyBtn.style.marginTop = '8px';
   copyBtn.addEventListener('click', async () => {
@@ -1870,9 +1874,9 @@ function renderAdminLinkResult(result) {
         document.execCommand('copy');
         temp.remove();
       }
-      showToast('Link disalin');
+      showToast('Tautan disalin');
     } catch (e) {
-      showToast('Gagal menyalin link');
+      showToast('Gagal menyalin tautan');
     }
   });
   result.appendChild(copyBtn);
@@ -1903,17 +1907,17 @@ function applyCustomerStatusLink() {
   const nominal = (params.get('nominal') || '').trim();
   if (!invoice && !status && !token) return false;
   if (!invoice || !status || !token) {
-    showToast('Link status tidak lengkap');
+    showToast('Tautan status tidak lengkap');
     cleanStatusQuery();
     return true;
   }
   if (status !== 'selesai' && status !== 'dibatalkan') {
-    showToast('Link status tidak valid');
+    showToast('Tautan status tidak valid');
     cleanStatusQuery();
     return true;
   }
   if (!statusTokenMatches(invoice, status, token)) {
-    showToast('Link status tidak valid');
+    showToast('Tautan status tidak valid');
     cleanStatusQuery();
     return true;
   }
@@ -1925,7 +1929,7 @@ function applyCustomerStatusLink() {
       gameId,
       nominal,
     };
-    showToast('Pesanan tidak ditemukan di perangkat ini. Buka link ini di HP yang dipakai saat memesan.');
+    showToast('Pesanan tidak ditemukan di perangkat ini. Buka tautan ini di HP yang dipakai saat memesan.');
     showPage('riwayat');
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     const riwayatNav = document.querySelector('[data-page="riwayat"]');
@@ -2042,9 +2046,9 @@ async function copyShareLink() {
       document.execCommand('copy');
       temp.remove();
     }
-    showToast('Link disalin');
+    showToast('Tautan disalin');
   } catch (e) {
-    showToast('Gagal menyalin link');
+    showToast('Gagal menyalin tautan');
   }
 }
 
@@ -2286,7 +2290,7 @@ function initHeroCarousel() {
     const dot = document.createElement('button');
     dot.type = 'button';
     dot.className = 'hero-dot' + (i === 0 ? ' active' : '');
-    dot.setAttribute('aria-label', 'Slide ' + (i + 1));
+    dot.setAttribute('aria-label', 'Geser ' + (i + 1));
     dot.addEventListener('click', () => {
       goTo(i);
       restart();
@@ -2438,7 +2442,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pass = document.getElementById('login-pass').value;
 
     if (!input || !pass) {
-      showToast('Isi semua field');
+      showToast('Isi semua kolom');
       return;
     }
 
@@ -2463,7 +2467,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pass = document.getElementById('reg-pass').value;
 
     if (!nama || !wa || pass.length < 6) {
-      showToast('Isi semua field dengan benar (password min 6 karakter)');
+      showToast('Isi semua kolom dengan benar (kata sandi minimal 6 karakter)');
       return;
     }
 
@@ -2519,7 +2523,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const username = document.getElementById('admin-user').value.trim();
       const password = document.getElementById('admin-pass').value;
       if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
-        showToast('Username atau password admin salah');
+        showToast('Nama pengguna atau kata sandi admin salah');
         return;
       }
       setAdminSession(true);
@@ -2536,7 +2540,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (cat === 'ewallet') navigateToEwalletPage();
       else if (cat === 'pulsa') openProduct(PULSA, 'pulsa');
       else if (cat === 'jual-beli-akun') {
-        showToast('Coming Soon: fitur Jual Beli Akun segera hadir');
+        showToast('Segera Hadir: fitur Jual Beli Akun segera hadir');
       }
     });
   });
