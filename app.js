@@ -1,7 +1,7 @@
 // ===== PENGATURAN TOKO (UBAH DI SINI) =====
 const WHATSAPP_NUMBER = '6282333853469'; // Ganti dengan nomor WA kamu (format 62..., contoh: 6282333853469)
-const QRIS_IMAGE = 'qris.jpg?v=20270102l';           // Nama file QRIS
-const ASSET_V = '20270102l';
+const QRIS_IMAGE = 'qris.jpg?v=20270102m';           // Nama file QRIS
+const ASSET_V = '20270102m';
 const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin';
 const ADMIN_SALT = 'HTU-STATUS-2027';
@@ -2267,6 +2267,122 @@ function showPage(page) {
   }
 }
 
+function initHeroCarousel() {
+  const root = document.getElementById('hero-carousel');
+  const track = document.getElementById('hero-track');
+  const dotsWrap = document.getElementById('hero-dots');
+  if (!root || !track || !dotsWrap) return;
+
+  const slides = Array.from(track.querySelectorAll('.hero-slide'));
+  if (slides.length < 2) return;
+
+  let index = 0;
+  let timer = null;
+  let startX = 0;
+  let deltaX = 0;
+  let touching = false;
+
+  slides.forEach((_, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'hero-dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', 'Slide ' + (i + 1));
+    dot.addEventListener('click', () => {
+      goTo(i);
+      restart();
+    });
+    dotsWrap.appendChild(dot);
+  });
+
+  function render() {
+    track.style.transform = 'translateX(' + (-index * 100) + '%)';
+    dotsWrap.querySelectorAll('.hero-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === index);
+    });
+  }
+
+  function goTo(next) {
+    index = (next + slides.length) % slides.length;
+    render();
+  }
+
+  function stop() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function start() {
+    stop();
+    timer = setInterval(() => goTo(index + 1), 4000);
+  }
+
+  function restart() {
+    if (!touching) start();
+  }
+
+  root.addEventListener('touchstart', (e) => {
+    touching = true;
+    stop();
+    startX = e.changedTouches[0].clientX;
+    deltaX = 0;
+  }, { passive: true });
+
+  root.addEventListener('touchmove', (e) => {
+    deltaX = e.changedTouches[0].clientX - startX;
+  }, { passive: true });
+
+  root.addEventListener('touchend', () => {
+    if (Math.abs(deltaX) > 40) {
+      goTo(deltaX < 0 ? index + 1 : index - 1);
+    }
+    touching = false;
+    deltaX = 0;
+    start();
+  });
+
+  root.addEventListener('touchcancel', () => {
+    touching = false;
+    deltaX = 0;
+    start();
+  });
+
+  root.querySelectorAll('.hero-cta').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (btn.dataset.heroAction === 'akun') {
+        openHeroAkun();
+      } else {
+        scrollHeroToGames();
+      }
+    });
+  });
+
+  render();
+  start();
+}
+
+function scrollHeroToGames() {
+  showPage('beranda');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const homeNav = document.querySelector('[data-page="beranda"]');
+  if (homeNav) homeNav.classList.add('active');
+  const games = document.querySelector('.game-section');
+  if (games) games.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openHeroAkun() {
+  if (user) {
+    showPage('akun');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const akunNav = document.querySelector('[data-page="akun"]');
+    if (akunNav) akunNav.classList.add('active');
+    return;
+  }
+  openModal('modal-login');
+}
+
 // ===== Init =====
 document.addEventListener('DOMContentLoaded', () => {
   // Load saved data
@@ -2279,6 +2395,7 @@ document.addEventListener('DOMContentLoaded', () => {
     user = null;
     history = [];
   }
+  initHeroCarousel();
   loadAdminSession();
   loadAdminTasks();
   updateUserUI();
